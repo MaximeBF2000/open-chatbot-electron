@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pencil, RotateCw } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 import type { Message as MessageType } from '../types';
 import './Message.css';
 
@@ -41,15 +42,19 @@ export function Message({ message, onEdit, onRegenerate, isStreaming = false }: 
   };
 
   const formatContent = (content: string) => {
-    // Simple markdown-like formatting
-    return content
-      .split('\n')
-      .map((line, i) => (
-        <React.Fragment key={i}>
-          {line}
-          {i < content.split('\n').length - 1 && <br />}
-        </React.Fragment>
-      ));
+    // For user messages, keep simple text formatting
+    if (isUser) {
+      return content
+        .split('\n')
+        .map((line, i) => (
+          <React.Fragment key={i}>
+            {line}
+            {i < content.split('\n').length - 1 && <br />}
+          </React.Fragment>
+        ));
+    }
+    // For assistant messages, use markdown
+    return <ReactMarkdown>{content}</ReactMarkdown>;
   };
 
   return (
