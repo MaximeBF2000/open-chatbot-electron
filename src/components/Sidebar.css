@@ -1,8 +1,8 @@
 .sidebar {
   width: 280px;
   height: 100vh;
-  background-color: #f5f5f7;
-  border-right: 1px solid #e5e5e7;
+  background-color: var(--sidebar-bg);
+  border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -10,13 +10,13 @@
 
 .sidebar-header {
   padding: 16px;
-  border-bottom: 1px solid #e5e5e7;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .new-chat-button {
   width: 100%;
   padding: 12px 16px;
-  background-color: #007aff;
+  background-color: var(--primary-color);
   color: white;
   border: none;
   border-radius: 8px;
@@ -31,11 +31,11 @@
 }
 
 .new-chat-button:hover {
-  background-color: #0051d5;
+  background-color: var(--primary-color-hover);
 }
 
 .new-chat-button:active {
-  background-color: #0040a8;
+  background-color: var(--primary-color-active);
 }
 
 .new-chat-icon {
@@ -62,11 +62,11 @@
 }
 
 .conversation-item:hover {
-  background-color: #e8e8ed;
+  background-color: var(--hover-bg);
 }
 
 .conversation-item.active {
-  background-color: #d1e7ff;
+  background-color: var(--active-bg);
 }
 
 .conversation-content {
@@ -77,7 +77,7 @@
 .conversation-title {
   font-size: 14px;
   font-weight: 500;
-  color: #1d1d1f;
+  color: var(--text-primary);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -86,7 +86,7 @@
 
 .conversation-date {
   font-size: 12px;
-  color: #86868b;
+  color: var(--text-secondary);
 }
 
 .delete-button {
@@ -95,7 +95,7 @@
   height: 24px;
   border: none;
   background: none;
-  color: #86868b;
+  color: var(--text-secondary);
   font-size: 20px;
   cursor: pointer;
   display: flex;
@@ -111,7 +111,7 @@
 }
 
 .delete-button:hover {
-  background-color: #ff3b30;
+  background-color: var(--danger-color);
   color: white;
 }
 
@@ -119,14 +119,14 @@
 .empty-state {
   padding: 32px 16px;
   text-align: center;
-  color: #86868b;
+  color: var(--text-secondary);
   font-size: 14px;
 }
 
 .empty-state-hint {
   font-size: 12px;
   margin-top: 8px;
-  color: #a1a1a6;
+  color: var(--text-tertiary);
 }
 
 /* Scrollbar styling */
@@ -139,10 +139,10 @@
 }
 
 .conversations-list::-webkit-scrollbar-thumb {
-  background: #c7c7cc;
+  background: var(--scrollbar-thumb);
   border-radius: 3px;
 }
 
 .conversations-list::-webkit-scrollbar-thumb:hover {
-  background: #a1a1a6;
+  background: var(--scrollbar-thumb-hover);
 }

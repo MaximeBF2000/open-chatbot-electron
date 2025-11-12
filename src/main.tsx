@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ThemeProvider } from './contexts/ThemeContext';
 
 // Add console logging to debug
 console.log('main.tsx: Starting app initialization...');
@@ -22,9 +23,11 @@ try {
     console.log('main.tsx: Rendering App...');
     ReactDOM.createRoot(rootElement).render(
       <React.StrictMode>
-        <ErrorBoundary>
-          <App />
-        </ErrorBoundary>
+        <ThemeProvider>
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
+        </ThemeProvider>
       </React.StrictMode>
     );
     console.log('main.tsx: App rendered successfully');

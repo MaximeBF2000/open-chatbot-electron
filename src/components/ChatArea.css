@@ -4,7 +4,7 @@
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: var(--bg-primary);
 }
 
 .chat-messages {
@@ -35,13 +35,13 @@
 .empty-chat-title {
   font-size: 24px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--text-primary);
   margin: 0 0 8px 0;
 }
 
 .empty-chat-description {
   font-size: 15px;
-  color: #86868b;
+  color: var(--text-secondary);
   margin: 0;
   max-width: 400px;
 }
@@ -56,11 +56,11 @@
 }
 
 .chat-messages::-webkit-scrollbar-thumb {
-  background: #c7c7cc;
+  background: var(--scrollbar-thumb);
   border-radius: 4px;
 }
 
 .chat-messages::-webkit-scrollbar-thumb:hover {
-  background: #a1a1a6;
+  background: var(--scrollbar-thumb-hover);
 }
 

@@ -45,17 +45,21 @@
 
 /* User message (right side, blue bubble) */
 .message-user {
-  background: linear-gradient(135deg, #007aff 0%, #0051d5 100%);
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-color-hover) 100%);
   color: #ffffff;
   border-radius: 18px 18px 4px 18px;
   padding: 10px 14px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
+.dark-mode .message-user {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
 /* Assistant message (centered, normal layout like ChatGPT) */
 .message-assistant {
   background-color: transparent;
-  color: #1d1d1f;
+  color: var(--text-primary);
   border-radius: 0;
   padding: 0;
   box-shadow: none;
@@ -83,14 +87,14 @@
 }
 
 .message-assistant .message-text {
-  color: #1d1d1f;
+  color: var(--text-primary);
 }
 
 /* Markdown styling for assistant messages */
 .message-assistant .message-text {
   font-size: 15px;
   line-height: 1.6;
-  color: #1d1d1f;
+  color: var(--text-primary);
 }
 
 /* Aggressive reset for all markdown elements - ReactMarkdown wraps content */
@@ -161,7 +165,7 @@
 
 /* Fix list marker alignment */
 .message-assistant .message-text li::marker {
-  color: #1d1d1f;
+  color: var(--text-primary);
   font-weight: normal;
 }
 
@@ -170,12 +174,12 @@
 }
 
 .message-assistant .message-text ul li::marker {
-  color: #1d1d1f;
+  color: var(--text-primary);
 }
 
 .message-assistant .message-text ol li::marker {
   font-weight: 500;
-  color: #1d1d1f;
+  color: var(--text-primary);
 }
 
 .message-assistant .message-text li p {
@@ -192,15 +196,16 @@
 }
 
 .message-assistant .message-text code {
-  background-color: #f2f2f7;
+  background-color: var(--bg-secondary);
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 14px;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  color: var(--text-primary);
 }
 
 .message-assistant .message-text pre {
-  background-color: #f2f2f7;
+  background-color: var(--bg-secondary);
   padding: 12px;
   border-radius: 8px;
   overflow-x: auto;
@@ -213,15 +218,15 @@
 }
 
 .message-assistant .message-text blockquote {
-  border-left: 3px solid #d2d2d7;
+  border-left: 3px solid var(--border-color);
   padding-left: 16px;
   margin: 4px 0;
-  color: #6e6e73;
+  color: var(--text-secondary);
   font-style: italic;
 }
 
 .message-assistant .message-text a {
-  color: #007aff;
+  color: var(--primary-color);
   text-decoration: none;
 }
 
@@ -231,7 +236,7 @@
 
 .message-assistant .message-text hr {
   border: none;
-  border-top: 1px solid #d2d2d7;
+  border-top: 1px solid var(--border-color);
   margin: 8px 0;
 }
 
@@ -243,13 +248,14 @@
 
 .message-assistant .message-text th,
 .message-assistant .message-text td {
-  border: 1px solid #d2d2d7;
+  border: 1px solid var(--border-color);
   padding: 8px 12px;
   text-align: left;
+  color: var(--text-primary);
 }
 
 .message-assistant .message-text th {
-  background-color: #f2f2f7;
+  background-color: var(--bg-secondary);
   font-weight: 600;
 }
 
@@ -265,7 +271,7 @@
 }
 
 .message-assistant .message-edited-indicator {
-  color: #86868b;
+  color: var(--text-secondary);
 }
 
 /* Message actions (edit/regenerate buttons) - positioned outside bubble */
@@ -310,11 +316,11 @@
 }
 
 .message-assistant .message-action-button {
-  color: #86868b;
+  color: var(--text-secondary);
 }
 
 .message-assistant .message-action-button:hover {
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: var(--hover-bg);
   opacity: 1;
 }
 
@@ -330,19 +336,23 @@
   width: 100%;
   min-height: 100px;
   padding: 12px;
-  border: 1px solid #d2d2d7;
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   font-size: 15px;
   font-family: inherit;
   resize: vertical;
   outline: none;
-  background-color: #ffffff;
-  color: #1d1d1f;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
 }
 
 .message-edit-input:focus {
-  border-color: #007aff;
+  border-color: var(--primary-color);
   box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+}
+
+.dark-mode .message-edit-input:focus {
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.2);
 }
 
 .message-edit-actions {
@@ -363,21 +373,21 @@
 }
 
 .save-button {
-  background-color: #007aff;
+  background-color: var(--primary-color);
   color: white;
 }
 
 .save-button:hover {
-  background-color: #0051d5;
+  background-color: var(--primary-color-hover);
 }
 
 .cancel-button {
-  background-color: #e5e5e7;
-  color: #1d1d1f;
+  background-color: var(--border-color);
+  color: var(--text-primary);
 }
 
 .cancel-button:hover {
-  background-color: #d2d2d7;
+  background-color: var(--hover-bg);
 }
 
 /* Streaming indicator */
@@ -400,7 +410,7 @@
 }
 
 .message-assistant .streaming-dot {
-  background-color: #86868b;
+  background-color: var(--text-secondary);
 }
 
 .streaming-dot:nth-child(2) {

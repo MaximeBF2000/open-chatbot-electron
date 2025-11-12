@@ -1,5 +1,6 @@
 import React from 'react'
 import type { ConversationSummary } from '../types'
+import { Settings } from './Settings'
 import './Sidebar.css'
 
 interface SidebarProps {
@@ -79,6 +80,8 @@ export function Sidebar({
           ))
         )}
       </div>
+      
+      <Settings />
     </div>
   )
 }
