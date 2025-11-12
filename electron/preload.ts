@@ -11,7 +11,65 @@ contextBridge.exposeInMainWorld('electronAPI', {
   deleteConversation: (id: string) =>
     ipcRenderer.invoke('delete-conversation', id),
   // Ollama models
-  getOllamaModels: () => ipcRenderer.invoke('get-ollama-models')
+  getOllamaModels: () => ipcRenderer.invoke('get-ollama-models'),
+  // AI service
+  generateAIResponse: (userMessage: string, conversationHistory: any[], model: string) =>
+    ipcRenderer.invoke('generate-ai-response', userMessage, conversationHistory, model),
+  // Streaming AI response
+  generateAIResponseStream: (
+    userMessage: string,
+    conversationHistory: any[],
+    model: string,
+    onChunk: (chunk: string) => void,
+    onDone: (fullResponse: string) => void,
+    onError: (error: string) => void
+  ) => {
+    // Start the stream
+    ipcRenderer.invoke('generate-ai-response-stream', userMessage, conversationHistory, model)
+      .then((result: { success: boolean; streamId?: string; error?: string }) => {
+        if (!result.success) {
+          onError(result.error || 'Failed to start stream')
+          return
+        }
+
+        const streamId = result.streamId!
+        
+        // Set up listeners for this stream
+        const chunkHandler = (_event: any, id: string, chunk: string) => {
+          if (id === streamId) {
+            onChunk(chunk)
+          }
+        }
+        
+        const doneHandler = (_event: any, id: string, fullResponse: string) => {
+          if (id === streamId) {
+            // Clean up listeners
+            ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
+            ipcRenderer.removeListener('ai-response-done', doneHandler)
+            ipcRenderer.removeListener('ai-response-error', errorHandler)
+            onDone(fullResponse)
+          }
+        }
+        
+        const errorHandler = (_event: any, id: string, error: string) => {
+          if (id === streamId) {
+            // Clean up listeners
+            ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
+            ipcRenderer.removeListener('ai-response-done', doneHandler)
+            ipcRenderer.removeListener('ai-response-error', errorHandler)
+            onError(error)
+          }
+        }
+
+        // Register listeners
+        ipcRenderer.on('ai-response-chunk', chunkHandler)
+        ipcRenderer.on('ai-response-done', doneHandler)
+        ipcRenderer.on('ai-response-error', errorHandler)
+      })
+      .catch((error) => {
+        onError(error instanceof Error ? error.message : 'Failed to start stream')
+      })
+  }
 })
 
 // Type definitions for TypeScript
@@ -25,6 +83,19 @@ export type ElectronAPI = {
     id: string
   ) => Promise<{ success: boolean; error?: string }>
   getOllamaModels: () => Promise<string[]>
+  generateAIResponse: (
+    userMessage: string,
+    conversationHistory: any[],
+    model: string
+  ) => Promise<{ success: boolean; response?: string; error?: string }>
+  generateAIResponseStream: (
+    userMessage: string,
+    conversationHistory: any[],
+    model: string,
+    onChunk: (chunk: string) => void,
+    onDone: (fullResponse: string) => void,
+    onError: (error: string) => void
+  ) => void
 }
 
 declare global {

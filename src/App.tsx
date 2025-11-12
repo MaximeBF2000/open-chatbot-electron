@@ -4,11 +4,14 @@ import { ChatArea } from './components/ChatArea'
 import { ModelSelector } from './components/ModelSelector'
 import { useConversations } from './hooks/useConversations'
 import { useConversation } from './hooks/useConversation'
-import { generateAIResponse } from './services/aiService'
+import { generateAIResponse, generateAIResponseStream } from './services/aiService'
 import type { Conversation, Message } from './types'
 import './App.css'
 
+console.log('App.tsx: Component module loaded');
+
 function App() {
+  console.log('App.tsx: Component rendering');
   const [currentConversationId, setCurrentConversationId] = useState<
     string | null
   >(null)
@@ -179,30 +182,62 @@ function App() {
     await saveConversationHook(updatedConv)
     console.log('User message saved, state updated')
 
-    // Generate AI response with full conversation history
+    // Generate AI response with full conversation history using streaming
     setIsGenerating(true)
     setIsStreaming(true)
 
     try {
       // Get conversation history up to (but not including) the user message we just added
-      // The user message is already in updatedConv.messages, so we pass all messages
-      // and generateAIResponse will handle it correctly
       const conversationHistory = updatedConv.messages.slice(0, -1) // Exclude the last (user) message
-      const response = await generateAIResponse(
-        content,
-        conversationHistory,
-        selectedModel
-      )
-
-      // Add assistant message
+      
+      // Create a placeholder assistant message for streaming
+      const assistantMessageId = crypto.randomUUID()
       const assistantMessage: Message = {
-        id: crypto.randomUUID(),
+        id: assistantMessageId,
         role: 'assistant',
-        content: response,
+        content: '',
         createdAt: new Date().toISOString()
       }
 
-      // Get the latest conversation state
+      // Add empty assistant message to conversation for streaming
+      const streamingConv: Conversation = {
+        ...updatedConv,
+        messages: [...updatedConv.messages, assistantMessage]
+      }
+      await saveConversationHook(streamingConv)
+
+      // Stream the response
+      let fullResponse = ''
+      await generateAIResponseStream(
+        content,
+        conversationHistory,
+        selectedModel,
+        (chunk: string) => {
+          fullResponse += chunk
+          // Update the message in real-time (only update React state, not DB)
+          // We'll save to DB once at the end
+          const latestMessages = [...streamingConv.messages]
+          const messageIndex = latestMessages.findIndex(
+            msg => msg.id === assistantMessageId
+          )
+          if (messageIndex !== -1) {
+            latestMessages[messageIndex] = {
+              ...latestMessages[messageIndex],
+              content: fullResponse
+            }
+            // Update local state only (not persisted to DB yet)
+            streamingConv.messages = latestMessages
+            // Trigger a re-render by updating conversation state
+            // This is async but we don't await to avoid blocking streaming
+            saveConversationHook({
+              ...streamingConv,
+              messages: latestMessages
+            }).catch(console.error)
+          }
+        }
+      )
+
+      // Get the latest conversation state and save final response
       const latestConv = await window.electronAPI.getConversation(
         currentConvId!
       )
@@ -212,10 +247,14 @@ function App() {
 
       const finalConv: Conversation = {
         ...latestConv,
-        messages: [...latestConv.messages, assistantMessage]
+        messages: latestConv.messages.map(msg =>
+          msg.id === assistantMessageId
+            ? { ...msg, content: fullResponse }
+            : msg
+        )
       }
 
-      // Use hook's saveConversation to update state immediately
+      // Save final conversation with complete response
       await saveConversationHook(finalConv)
     } catch (error) {
       console.error('Error generating response:', error)
@@ -332,24 +371,53 @@ function App() {
         'messages'
       )
 
-      const response = await generateAIResponse(
-        newContent,
-        conversationHistory,
-        selectedModel
-      )
-
-      console.log('Response generated:', response.substring(0, 50) + '...')
-
+      // Create a placeholder assistant message for streaming
+      const assistantMessageId = crypto.randomUUID()
       const assistantMessage: Message = {
-        id: crypto.randomUUID(),
+        id: assistantMessageId,
         role: 'assistant',
-        content: response,
+        content: '',
         createdAt: new Date().toISOString()
       }
 
-      const finalConv: Conversation = {
+      // Add empty assistant message for streaming
+      const streamingConv: Conversation = {
         ...updatedConv,
         messages: [...updatedMessages, assistantMessage]
+      }
+      await saveConversationHook(streamingConv)
+
+      // Stream the response
+      let fullResponse = ''
+      await generateAIResponseStream(
+        newContent,
+        conversationHistory,
+        selectedModel,
+        (chunk: string) => {
+          fullResponse += chunk
+          // Update the message in real-time
+          const updatedMessages = streamingConv.messages.map(msg =>
+            msg.id === assistantMessageId
+              ? { ...msg, content: fullResponse }
+              : msg
+          )
+          const updatedConv: Conversation = {
+            ...streamingConv,
+            messages: updatedMessages
+          }
+          saveConversationHook(updatedConv).catch(console.error)
+        }
+      )
+
+      console.log('Response generated:', fullResponse.substring(0, 50) + '...')
+
+      const finalConv: Conversation = {
+        ...streamingConv,
+        messages: streamingConv.messages.map(msg =>
+          msg.id === assistantMessageId
+            ? { ...msg, content: fullResponse }
+            : msg
+        )
       }
 
       console.log(
@@ -429,22 +497,51 @@ function App() {
       setIsStreaming(true)
 
       try {
-        const response = await generateAIResponse(
-          lastUserMessage.content,
-          updatedMessages,
-          selectedModel
-        )
-
+        // Create a placeholder assistant message for streaming
+        const assistantMessageId = crypto.randomUUID()
         const assistantMessage: Message = {
-          id: crypto.randomUUID(),
+          id: assistantMessageId,
           role: 'assistant',
-          content: response,
+          content: '',
           createdAt: new Date().toISOString()
         }
 
-        const finalConv: Conversation = {
+        // Add empty assistant message for streaming
+        const streamingConv: Conversation = {
           ...updatedConv,
           messages: [...updatedConv.messages, assistantMessage]
+        }
+        await saveConversationHook(streamingConv)
+
+        // Stream the response
+        let fullResponse = ''
+        await generateAIResponseStream(
+          lastUserMessage.content,
+          updatedMessages,
+          selectedModel,
+          (chunk: string) => {
+            fullResponse += chunk
+            // Update the message in real-time
+            const updatedMessages = streamingConv.messages.map(msg =>
+              msg.id === assistantMessageId
+                ? { ...msg, content: fullResponse }
+                : msg
+            )
+            const updatedConv: Conversation = {
+              ...streamingConv,
+              messages: updatedMessages
+            }
+            saveConversationHook(updatedConv).catch(console.error)
+          }
+        )
+
+        const finalConv: Conversation = {
+          ...streamingConv,
+          messages: streamingConv.messages.map(msg =>
+            msg.id === assistantMessageId
+              ? { ...msg, content: fullResponse }
+              : msg
+          )
         }
 
         await saveConversationHook(finalConv)
@@ -475,6 +572,8 @@ function App() {
     }
   }
 
+  console.log('App.tsx: Rendering JSX');
+  
   return (
     <div className="app">
       <Sidebar

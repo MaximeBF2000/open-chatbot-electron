@@ -33,7 +33,16 @@ export default defineConfig({
         'util',
         'events',
         'buffer',
-        'process'
+        'process',
+        // LangChain packages - use as external dependencies
+        'langchain',
+        '@langchain/core',
+        '@langchain/ollama',
+        '@langchain/langgraph',
+        '@langchain/langgraph-checkpoint',
+        'zod',
+        'uuid',
+        'langsmith'
       ]
     }
   }

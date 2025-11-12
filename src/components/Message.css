@@ -272,7 +272,7 @@
 .message-actions {
   display: flex;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 8px;
   opacity: 0;
   transition: opacity 0.2s ease;
   align-items: center;

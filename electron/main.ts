@@ -8,6 +8,10 @@ import {
   closeDatabase,
   persistDatabase
 } from './database.js'
+import {
+  generateAIResponse,
+  generateAIResponseStream
+} from './aiService.js'
 
 // ES module compatibility
 const __filename = fileURLToPath(import.meta.url)
@@ -275,6 +279,48 @@ ipcMain.handle('delete-conversation', async (_, conversationId: string) => {
     console.error('Error deleting conversation:', error)
     return { success: false, error: String(error) }
   }
+})
+
+// Generate AI response
+ipcMain.handle('generate-ai-response', async (_, userMessage: string, conversationHistory: any[], model: string) => {
+  try {
+    const response = await generateAIResponse(userMessage, conversationHistory, model)
+    return { success: true, response }
+  } catch (error) {
+    console.error('Error in generate-ai-response IPC:', error)
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to generate response'
+    }
+  }
+})
+
+// Generate AI response with streaming
+ipcMain.handle('generate-ai-response-stream', async (event, userMessage: string, conversationHistory: any[], model: string) => {
+  const streamId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+  const sender = event.sender // Get the webContents that sent the request
+  
+  // Start streaming in the background
+  ;(async () => {
+    try {
+      let fullResponse = ''
+      for await (const chunk of generateAIResponseStream(userMessage, conversationHistory, model)) {
+        fullResponse += chunk
+        // Send chunk to renderer immediately as it arrives
+        sender.send('ai-response-chunk', streamId, chunk)
+      }
+      // Send completion signal
+      sender.send('ai-response-done', streamId, fullResponse)
+    } catch (error) {
+      console.error('Error in generate-ai-response-stream IPC:', error)
+      sender.send('ai-response-error', streamId, 
+        error instanceof Error ? error.message : 'Failed to generate response'
+      )
+    }
+  })()
+
+  // Return immediately with stream ID (streaming happens in background)
+  return { success: true, streamId }
 })
 
 // Get Ollama models (proxy from renderer to avoid CORS)
