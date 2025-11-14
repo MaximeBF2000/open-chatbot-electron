@@ -48,6 +48,7 @@ export function VoiceInputButton({
       try {
         setState('loading')
         const result = await recorder.stopRecording()
+        await recorder.dispose()
 
         // Send audio to main process for transcription
         const transcriptionResult = await window.electronAPI.transcribeAudio(
