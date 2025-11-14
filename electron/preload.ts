@@ -13,8 +13,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Ollama models
   getOllamaModels: () => ipcRenderer.invoke('get-ollama-models'),
   // AI service
-  generateAIResponse: (userMessage: string, conversationHistory: any[], model: string) =>
-    ipcRenderer.invoke('generate-ai-response', userMessage, conversationHistory, model),
+  generateAIResponse: (
+    userMessage: string,
+    conversationHistory: any[],
+    model: string
+  ) =>
+    ipcRenderer.invoke(
+      'generate-ai-response',
+      userMessage,
+      conversationHistory,
+      model
+    ),
+  // Speech-to-text
+  transcribeAudio: (audioBuffer: ArrayBuffer) =>
+    ipcRenderer.invoke('transcribe-audio', audioBuffer),
   // Streaming AI response
   generateAIResponseStream: (
     userMessage: string,
@@ -25,49 +37,63 @@ contextBridge.exposeInMainWorld('electronAPI', {
     onError: (error: string) => void
   ) => {
     // Start the stream
-    ipcRenderer.invoke('generate-ai-response-stream', userMessage, conversationHistory, model)
-      .then((result: { success: boolean; streamId?: string; error?: string }) => {
-        if (!result.success) {
-          onError(result.error || 'Failed to start stream')
-          return
-        }
+    ipcRenderer
+      .invoke(
+        'generate-ai-response-stream',
+        userMessage,
+        conversationHistory,
+        model
+      )
+      .then(
+        (result: { success: boolean; streamId?: string; error?: string }) => {
+          if (!result.success) {
+            onError(result.error || 'Failed to start stream')
+            return
+          }
 
-        const streamId = result.streamId!
-        
-        // Set up listeners for this stream
-        const chunkHandler = (_event: any, id: string, chunk: string) => {
-          if (id === streamId) {
-            onChunk(chunk)
-          }
-        }
-        
-        const doneHandler = (_event: any, id: string, fullResponse: string) => {
-          if (id === streamId) {
-            // Clean up listeners
-            ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
-            ipcRenderer.removeListener('ai-response-done', doneHandler)
-            ipcRenderer.removeListener('ai-response-error', errorHandler)
-            onDone(fullResponse)
-          }
-        }
-        
-        const errorHandler = (_event: any, id: string, error: string) => {
-          if (id === streamId) {
-            // Clean up listeners
-            ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
-            ipcRenderer.removeListener('ai-response-done', doneHandler)
-            ipcRenderer.removeListener('ai-response-error', errorHandler)
-            onError(error)
-          }
-        }
+          const streamId = result.streamId!
 
-        // Register listeners
-        ipcRenderer.on('ai-response-chunk', chunkHandler)
-        ipcRenderer.on('ai-response-done', doneHandler)
-        ipcRenderer.on('ai-response-error', errorHandler)
-      })
-      .catch((error) => {
-        onError(error instanceof Error ? error.message : 'Failed to start stream')
+          // Set up listeners for this stream
+          const chunkHandler = (_event: any, id: string, chunk: string) => {
+            if (id === streamId) {
+              onChunk(chunk)
+            }
+          }
+
+          const doneHandler = (
+            _event: any,
+            id: string,
+            fullResponse: string
+          ) => {
+            if (id === streamId) {
+              // Clean up listeners
+              ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
+              ipcRenderer.removeListener('ai-response-done', doneHandler)
+              ipcRenderer.removeListener('ai-response-error', errorHandler)
+              onDone(fullResponse)
+            }
+          }
+
+          const errorHandler = (_event: any, id: string, error: string) => {
+            if (id === streamId) {
+              // Clean up listeners
+              ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
+              ipcRenderer.removeListener('ai-response-done', doneHandler)
+              ipcRenderer.removeListener('ai-response-error', errorHandler)
+              onError(error)
+            }
+          }
+
+          // Register listeners
+          ipcRenderer.on('ai-response-chunk', chunkHandler)
+          ipcRenderer.on('ai-response-done', doneHandler)
+          ipcRenderer.on('ai-response-error', errorHandler)
+        }
+      )
+      .catch(error => {
+        onError(
+          error instanceof Error ? error.message : 'Failed to start stream'
+        )
       })
   }
 })
@@ -96,6 +122,14 @@ export type ElectronAPI = {
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void
   ) => void
+  transcribeAudio: (
+    audioBuffer: ArrayBuffer
+  ) => Promise<{
+    success: boolean
+    text?: string
+    segments?: any[]
+    error?: string
+  }>
 }
 
 declare global {

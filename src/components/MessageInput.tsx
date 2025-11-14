@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
+import { VoiceInputButton } from './VoiceInputButton'
 
 interface MessageInputProps {
   onSend: (message: string) => void
@@ -39,26 +40,46 @@ export function MessageInput({
     }
   }
 
+  const handleTranscriptionComplete = (text: string) => {
+    setMessage(text)
+    // Focus the textarea after setting the message
+    if (textareaRef.current) {
+      textareaRef.current.focus()
+      // Move cursor to end
+      const length = text.length
+      textareaRef.current.setSelectionRange(length, length)
+    }
+  }
+
   return (
     <div className="px-6 py-4 bg-bg border-t border-border">
       <form
         onSubmit={handleSubmit}
         className="flex gap-3 items-end max-w-[900px] mx-auto"
       >
-        <textarea
-          ref={textareaRef}
-          value={message}
-          onChange={e => setMessage(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          disabled={disabled}
-          className="flex-1 min-h-[44px] max-h-[200px] px-4 py-3 border border-border rounded-[20px] text-[15px] resize-none outline-none transition-all duration-200 leading-normal bg-bg text-text focus:border-primary focus:shadow-[0_0_0_3px_rgba(0,122,255,0.1)] dark:focus:shadow-[0_0_0_3px_rgba(10,132,255,0.2)] disabled:bg-bg-secondary disabled:cursor-not-allowed"
-          rows={1}
-        />
+        <div className="flex-1 relative">
+          <textarea
+            ref={textareaRef}
+            value={message}
+            onChange={e => setMessage(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
+            disabled={disabled}
+            className="w-full min-h-[44px] max-h-[200px] px-4 py-3 pr-12 border border-border rounded-[20px] text-[15px] resize-none outline-none transition-all duration-200 leading-normal bg-bg text-text focus:border-primary focus:shadow-[0_0_0_3px_rgba(0,122,255,0.1)] dark:focus:shadow-[0_0_0_3px_rgba(10,132,255,0.2)] disabled:bg-bg-secondary disabled:cursor-not-allowed"
+            rows={1}
+          />
+          {/* Voice input button positioned at top-right of textarea */}
+          <div className="absolute top-2 right-2">
+            <VoiceInputButton
+              onTranscriptionComplete={handleTranscriptionComplete}
+              disabled={disabled}
+            />
+          </div>
+        </div>
         <button
           type="submit"
           disabled={!message.trim() || disabled}
-          className="w-11 h-11 border-none bg-primary text-white rounded-[22px] cursor-pointer flex items-center justify-center transition-all duration-200 flex-shrink-0 hover:bg-primary-hover hover:scale-105 active:scale-95 disabled:bg-toggle disabled:cursor-not-allowed disabled:transform-none"
+          className="w-11 h-11 border-none bg-primary text-white rounded-[22px] cursor-pointer flex items-center justify-center transition-all duration-200 shrink-0 hover:bg-primary-hover hover:scale-105 active:scale-95 disabled:bg-toggle disabled:cursor-not-allowed disabled:transform-none"
           title="Send message (Enter)"
         >
           <svg

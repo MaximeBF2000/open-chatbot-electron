@@ -34,6 +34,7 @@ export default defineConfig({
         'events',
         'buffer',
         'process',
+        'child_process',
         // LangChain packages - use as external dependencies
         'langchain',
         '@langchain/core',
@@ -42,9 +43,11 @@ export default defineConfig({
         '@langchain/langgraph-checkpoint',
         'zod',
         'uuid',
-        'langsmith'
+        'langsmith',
+        // Audio processing packages
+        'smart-whisper',
+        'node-wav'
       ]
     }
   }
 })
-

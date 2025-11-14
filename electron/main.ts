@@ -8,10 +8,8 @@ import {
   closeDatabase,
   persistDatabase
 } from './database.js'
-import {
-  generateAIResponse,
-  generateAIResponseStream
-} from './aiService.js'
+import { generateAIResponse, generateAIResponseStream } from './aiService.js'
+import { sttService } from './sttService.js'
 
 // ES module compatibility
 const __filename = fileURLToPath(import.meta.url)
@@ -23,8 +21,9 @@ let mainWindow: BrowserWindow | null = null
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
 
 // Close database when app quits
-app.on('will-quit', () => {
+app.on('will-quit', async () => {
   closeDatabase()
+  await sttService.dispose()
 })
 
 function createWindow() {
@@ -282,46 +281,68 @@ ipcMain.handle('delete-conversation', async (_, conversationId: string) => {
 })
 
 // Generate AI response
-ipcMain.handle('generate-ai-response', async (_, userMessage: string, conversationHistory: any[], model: string) => {
-  try {
-    const response = await generateAIResponse(userMessage, conversationHistory, model)
-    return { success: true, response }
-  } catch (error) {
-    console.error('Error in generate-ai-response IPC:', error)
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to generate response'
+ipcMain.handle(
+  'generate-ai-response',
+  async (_, userMessage: string, conversationHistory: any[], model: string) => {
+    try {
+      const response = await generateAIResponse(
+        userMessage,
+        conversationHistory,
+        model
+      )
+      return { success: true, response }
+    } catch (error) {
+      console.error('Error in generate-ai-response IPC:', error)
+      return {
+        success: false,
+        error:
+          error instanceof Error ? error.message : 'Failed to generate response'
+      }
     }
   }
-})
+)
 
 // Generate AI response with streaming
-ipcMain.handle('generate-ai-response-stream', async (event, userMessage: string, conversationHistory: any[], model: string) => {
-  const streamId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-  const sender = event.sender // Get the webContents that sent the request
-  
-  // Start streaming in the background
-  ;(async () => {
-    try {
-      let fullResponse = ''
-      for await (const chunk of generateAIResponseStream(userMessage, conversationHistory, model)) {
-        fullResponse += chunk
-        // Send chunk to renderer immediately as it arrives
-        sender.send('ai-response-chunk', streamId, chunk)
-      }
-      // Send completion signal
-      sender.send('ai-response-done', streamId, fullResponse)
-    } catch (error) {
-      console.error('Error in generate-ai-response-stream IPC:', error)
-      sender.send('ai-response-error', streamId, 
-        error instanceof Error ? error.message : 'Failed to generate response'
-      )
-    }
-  })()
+ipcMain.handle(
+  'generate-ai-response-stream',
+  async (
+    event,
+    userMessage: string,
+    conversationHistory: any[],
+    model: string
+  ) => {
+    const streamId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    const sender = event.sender // Get the webContents that sent the request
 
-  // Return immediately with stream ID (streaming happens in background)
-  return { success: true, streamId }
-})
+    // Start streaming in the background
+    ;(async () => {
+      try {
+        let fullResponse = ''
+        for await (const chunk of generateAIResponseStream(
+          userMessage,
+          conversationHistory,
+          model
+        )) {
+          fullResponse += chunk
+          // Send chunk to renderer immediately as it arrives
+          sender.send('ai-response-chunk', streamId, chunk)
+        }
+        // Send completion signal
+        sender.send('ai-response-done', streamId, fullResponse)
+      } catch (error) {
+        console.error('Error in generate-ai-response-stream IPC:', error)
+        sender.send(
+          'ai-response-error',
+          streamId,
+          error instanceof Error ? error.message : 'Failed to generate response'
+        )
+      }
+    })()
+
+    // Return immediately with stream ID (streaming happens in background)
+    return { success: true, streamId }
+  }
+)
 
 // Get Ollama models (proxy from renderer to avoid CORS)
 ipcMain.handle('get-ollama-models', async () => {
@@ -368,6 +389,30 @@ ipcMain.handle('get-ollama-models', async () => {
       console.error('Error stack:', error.stack)
     }
     return []
+  }
+})
+
+// Transcribe audio using STT service
+ipcMain.handle('transcribe-audio', async (_, audioBuffer: ArrayBuffer) => {
+  try {
+    // Convert ArrayBuffer to Buffer for Node.js
+    const buffer = Buffer.from(audioBuffer)
+
+    // Transcribe the audio
+    const result = await sttService.transcribe(buffer)
+
+    return {
+      success: true,
+      text: result.text,
+      segments: result.segments
+    }
+  } catch (error) {
+    console.error('Error transcribing audio:', error)
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : 'Failed to transcribe audio'
+    }
   }
 })
 
