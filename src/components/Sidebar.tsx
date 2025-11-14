@@ -1,7 +1,6 @@
 import React from 'react'
 import type { ConversationSummary } from '../types'
 import { Settings } from './Settings'
-import './Sidebar.css'
 
 interface SidebarProps {
   conversations: ConversationSummary[]
@@ -33,39 +32,39 @@ export function Sidebar({
   }
 
   return (
-    <div className="sidebar">
-      <div className="sidebar-header">
-        <button className="new-chat-button" onClick={onNewConversation}>
-          <span className="new-chat-icon">+</span>
+    <div className="w-[280px] h-screen bg-sidebar border-r border-border flex flex-col overflow-hidden">
+      <div className="p-4 border-b border-border">
+        <button className="w-full px-4 py-3 bg-primary text-white border-none rounded-lg text-sm font-medium cursor-pointer flex items-center justify-center gap-2 transition-colors duration-200 hover:bg-primary-hover active:bg-primary-active" onClick={onNewConversation}>
+          <span className="text-lg font-light">+</span>
           New Chat
         </button>
       </div>
 
-      <div className="conversations-list">
+      <div className="flex-1 overflow-y-auto p-2 scrollbar-thin-sm">
         {loading ? (
-          <div className="loading-state">Loading conversations...</div>
+          <div className="py-8 px-4 text-center text-text-secondary text-sm">Loading conversations...</div>
         ) : conversations.length === 0 ? (
-          <div className="empty-state">
+          <div className="py-8 px-4 text-center text-text-secondary text-sm">
             <p>No conversations yet</p>
-            <p className="empty-state-hint">Start a new chat to begin</p>
+            <p className="text-xs mt-2 text-text-tertiary">Start a new chat to begin</p>
           </div>
         ) : (
           conversations.map(conv => (
             <div
               key={conv.id}
-              className={`conversation-item ${
-                currentConversationId === conv.id ? 'active' : ''
+              className={`group p-3 mb-1 rounded-lg cursor-pointer flex items-center justify-between transition-colors duration-150 relative ${
+                currentConversationId === conv.id ? 'bg-active' : 'hover:bg-hover'
               }`}
               onClick={() => onSelectConversation(conv.id)}
             >
-              <div className="conversation-content">
-                <div className="conversation-title">{conv.title}</div>
-                <div className="conversation-date">
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-medium text-text mb-1 overflow-hidden text-ellipsis whitespace-nowrap">{conv.title}</div>
+                <div className="text-xs text-text-secondary">
                   {formatDate(conv.updatedAt)}
                 </div>
               </div>
               <button
-                className="delete-button"
+                className="opacity-0 w-6 h-6 border-none bg-transparent text-text-secondary text-xl cursor-pointer flex items-center justify-center rounded transition-all duration-150 flex-shrink-0 hover:bg-danger hover:text-white group-hover:opacity-100"
                 onClick={e => {
                   e.stopPropagation()
                   if (window.confirm('Delete this conversation?')) {

@@ -1,130 +1,194 @@
-import React, { useState } from 'react';
-import { Pencil, RotateCw } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import type { Message as MessageType } from '../types';
-import './Message.css';
+import React, { useState } from 'react'
+import { Pencil, RotateCw } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
+import type { Message as MessageType } from '../types'
 
 interface MessageProps {
-  message: MessageType;
-  onEdit?: (messageId: string, newContent: string) => void;
-  onRegenerate?: (messageId: string) => void;
-  isStreaming?: boolean;
+  message: MessageType
+  onEdit?: (messageId: string, newContent: string) => void
+  onRegenerate?: (messageId: string) => void
+  isStreaming?: boolean
 }
 
-export function Message({ message, onEdit, onRegenerate, isStreaming = false }: MessageProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [editContent, setEditContent] = useState(message.content);
-  const isUser = message.role === 'user';
+export function Message({
+  message,
+  onEdit,
+  onRegenerate,
+  isStreaming = false
+}: MessageProps) {
+  const [isEditing, setIsEditing] = useState(false)
+  const [editContent, setEditContent] = useState(message.content)
+  const isUser = message.role === 'user'
 
   // Update editContent when message content changes (e.g., after save)
   React.useEffect(() => {
     if (!isEditing) {
-      setEditContent(message.content);
+      setEditContent(message.content)
     }
-  }, [message.content, isEditing]);
+  }, [message.content, isEditing])
 
   const handleEdit = () => {
     if (isEditing) {
       // Save the edit
       if (onEdit) {
-        onEdit(message.id, editContent);
+        onEdit(message.id, editContent)
       }
-      setIsEditing(false);
+      setIsEditing(false)
     } else {
       // Start editing
-      setIsEditing(true);
+      setIsEditing(true)
     }
-  };
+  }
 
   const handleCancel = () => {
-    setEditContent(message.content);
-    setIsEditing(false);
-  };
+    setEditContent(message.content)
+    setIsEditing(false)
+  }
 
   const formatContent = (content: string) => {
     // For user messages, keep simple text formatting
     if (isUser) {
-      return content
-        .split('\n')
-        .map((line, i) => (
-          <React.Fragment key={i}>
-            {line}
-            {i < content.split('\n').length - 1 && <br />}
-          </React.Fragment>
-        ));
+      return content.split('\n').map((line, i) => (
+        <React.Fragment key={i}>
+          {line}
+          {i < content.split('\n').length - 1 && <br />}
+        </React.Fragment>
+      ))
     }
     // For assistant messages, use markdown
-    return <ReactMarkdown>{content}</ReactMarkdown>;
-  };
+    return <ReactMarkdown>{content}</ReactMarkdown>
+  }
 
   return (
-    <div className={`message-wrapper ${isUser ? 'message-wrapper-user' : 'message-wrapper-assistant'}`}>
-      <div className="message-container">
-        <div className={`message ${isUser ? 'message-user' : 'message-assistant'}`}>
+    <div
+      className={`flex w-full px-5 box-border ${
+        isUser ? 'justify-end' : 'justify-center'
+      } ${!isUser ? 'py-0.5' : 'py-1'}`}
+    >
+      <div
+        className={`inline-flex flex-col group ${
+          isUser ? 'items-end' : 'items-start'
+        } max-w-[70%] min-w-[120px] relative ${!isUser ? 'w-[70%] p-0' : ''}`}
+      >
+        <div
+          className={`inline-flex flex-col w-full relative break-words ${
+            isUser
+              ? 'bg-gradient-to-br from-primary to-primary-hover text-white rounded-[18px_18px_4px_18px] px-3.5 py-2.5 shadow-sm dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)]'
+              : 'bg-transparent text-text rounded-none p-0 shadow-none w-full'
+          }`}
+        >
           {isEditing && isUser ? (
-            <div className="message-edit">
+            <div className="flex flex-col gap-2 w-full">
               <textarea
                 value={editContent}
-                onChange={(e) => setEditContent(e.target.value)}
-                className="message-edit-input"
+                onChange={e => setEditContent(e.target.value)}
+                className="w-full min-h-[100px] px-3 py-3 border border-border rounded-xl text-[15px] resize-y outline-none bg-bg text-text focus:border-primary focus:shadow-[0_0_0_3px_rgba(0,122,255,0.1)] dark:focus:shadow-[0_0_0_3px_rgba(10,132,255,0.2)]"
                 autoFocus
-                onKeyDown={(e) => {
+                onKeyDown={e => {
                   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                    handleEdit();
+                    handleEdit()
                   } else if (e.key === 'Escape') {
-                    handleCancel();
+                    handleCancel()
                   }
                 }}
               />
-              <div className="message-edit-actions">
-                <button onClick={handleEdit} className="save-button">
+              <div className="flex gap-2 justify-end">
+                <button
+                  onClick={handleEdit}
+                  className="px-4 py-1.5 border-none rounded-lg text-[13px] font-medium cursor-pointer transition-all duration-150 bg-primary text-white hover:bg-primary-hover"
+                >
                   Save
                 </button>
-                <button onClick={handleCancel} className="cancel-button">
+                <button
+                  onClick={handleCancel}
+                  className="px-4 py-1.5 border-none rounded-lg text-[13px] font-medium cursor-pointer transition-all duration-150 bg-border text-text hover:bg-hover"
+                >
                   Cancel
                 </button>
               </div>
             </div>
           ) : (
-            <div className="message-content">
-              <div className="message-text">{formatContent(message.content)}</div>
+            <div className="flex-1 min-w-0">
+              <div
+                className={`text-[15px] leading-normal break-words ${
+                  isUser ? 'text-white whitespace-pre-wrap' : 'text-text'
+                }`}
+              >
+                {isUser ? (
+                  formatContent(message.content)
+                ) : (
+                  <div className="prose prose-sm dark:prose-invert max-w-none prose-headings:mt-3 prose-headings:mb-1 prose-p:my-1 prose-p:first:mt-0 prose-p:last:mb-0 prose-code:text-text prose-code:bg-bg-secondary prose-pre:bg-bg-secondary prose-pre:text-text prose-a:text-primary prose-blockquote:text-text-secondary prose-blockquote:border-l-border prose-th:bg-bg-secondary prose-th:text-text prose-td:text-text prose-strong:text-text">
+                    {formatContent(message.content)}
+                  </div>
+                )}
+              </div>
               {isStreaming && (
-                <div className="message-streaming-indicator">
-                  <span className="streaming-dot"></span>
-                  <span className="streaming-dot"></span>
-                  <span className="streaming-dot"></span>
+                <div className="flex gap-1 mt-2 items-center">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isUser ? 'bg-white/80' : 'bg-text-secondary'
+                    }`}
+                    style={{
+                      animationDelay: '0s',
+                      animation: 'pulse 1.4s ease-in-out infinite'
+                    }}
+                  ></span>
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isUser ? 'bg-white/80' : 'bg-text-secondary'
+                    }`}
+                    style={{
+                      animationDelay: '0.2s',
+                      animation: 'pulse 1.4s ease-in-out infinite'
+                    }}
+                  ></span>
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isUser ? 'bg-white/80' : 'bg-text-secondary'
+                    }`}
+                    style={{
+                      animationDelay: '0.4s',
+                      animation: 'pulse 1.4s ease-in-out infinite'
+                    }}
+                  ></span>
                 </div>
               )}
             </div>
           )}
         </div>
-        
+
         {!isEditing && (
-          <div className="message-actions">
+          <div
+            className={`flex gap-1 mt-2 opacity-0 transition-opacity duration-200 items-center ${
+              isUser ? 'self-end' : 'self-start'
+            } group-hover:opacity-100`}
+          >
             {isUser && onEdit && (
               <button
-                className="message-action-button"
+                className="bg-transparent border-none cursor-pointer px-1.5 py-1 rounded-md transition-all duration-150 flex items-center justify-center opacity-70 text-white/90 hover:bg-white/20 hover:opacity-100"
                 onClick={handleEdit}
                 title="Edit message"
                 aria-label="Edit message"
               >
-                <Pencil size={14} />
+                <Pencil size={14} className="text-current dark:text-current" />
               </button>
             )}
             {!isUser && onRegenerate && (
               <button
-                className="message-action-button"
+                className="bg-transparent border-none cursor-pointer px-1.5 py-1 rounded-md transition-all duration-150 flex items-center justify-center opacity-70 text-text-secondary hover:bg-hover hover:opacity-100"
                 onClick={() => onRegenerate(message.id)}
                 title="Regenerate response"
                 aria-label="Regenerate response"
               >
-                <RotateCw size={14} />
+                <RotateCw
+                  size={14}
+                  className="text-current dark:text-current"
+                />
               </button>
             )}
           </div>
         )}
       </div>
     </div>
-  );
+  )
 }
-

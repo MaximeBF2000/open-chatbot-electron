@@ -26,41 +26,18 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          style={{
-            padding: '40px',
-            fontFamily: 'system-ui, -apple-system, sans-serif',
-            maxWidth: '800px',
-            margin: '0 auto'
-          }}
-        >
-          <h1 style={{ color: '#d32f2f', marginBottom: '16px' }}>
+        <div className="p-10 font-sans max-w-[800px] mx-auto">
+          <h1 className="text-danger mb-4">
             Application Error
           </h1>
-          <p style={{ marginBottom: '24px', color: '#666' }}>
+          <p className="mb-6 text-text-secondary">
             Something went wrong. Please check the details below and try
             refreshing the page.
           </p>
           {this.state.error && (
-            <div
-              style={{
-                background: '#f5f5f5',
-                padding: '16px',
-                borderRadius: '8px',
-                overflow: 'auto',
-                marginBottom: '24px'
-              }}
-            >
-              <h3 style={{ marginTop: 0, marginBottom: '8px' }}>Error Details:</h3>
-              <pre
-                style={{
-                  margin: 0,
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                  fontSize: '12px',
-                  color: '#333'
-                }}
-              >
+            <div className="bg-bg-secondary p-4 rounded-lg overflow-auto mb-6">
+              <h3 className="mt-0 mb-2">Error Details:</h3>
+              <pre className="m-0 whitespace-pre-wrap break-words text-xs text-text">
                 {this.state.error.toString()}
                 {this.state.error.stack && `\n\n${this.state.error.stack}`}
               </pre>
@@ -68,15 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
           )}
           <button
             onClick={() => window.location.reload()}
-            style={{
-              padding: '12px 24px',
-              fontSize: '16px',
-              backgroundColor: '#007aff',
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              cursor: 'pointer'
-            }}
+            className="px-6 py-3 text-base bg-primary text-white border-none rounded-lg cursor-pointer"
           >
             Reload Application
           </button>

@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react'
-import './ModelSelector.css'
 
 interface ModelSelectorProps {
   selectedModel: string | null
@@ -74,32 +73,32 @@ export function ModelSelector({
   }
 
   return (
-    <div className="model-selector" ref={dropdownRef}>
+    <div className="relative inline-block" ref={dropdownRef}>
       <button
-        className="model-selector-button"
+        className="flex items-center justify-between gap-2 px-3 py-2 bg-bg-secondary border border-border rounded-md text-[13px] text-text cursor-pointer transition-all duration-150 min-w-[150px] hover:bg-hover hover:border-text-tertiary disabled:opacity-50 disabled:cursor-not-allowed"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
         title={selectedModel || 'Select a model'}
       >
-        <span className="model-selector-label">
+        <span className="flex-1 text-left overflow-hidden text-ellipsis whitespace-nowrap">
           {selectedModel || 'Select Model'}
         </span>
-        <span className="model-selector-arrow">{isOpen ? '▲' : '▼'}</span>
+        <span className="text-[10px] text-text-secondary flex-shrink-0">{isOpen ? '▲' : '▼'}</span>
       </button>
 
       {isOpen && (
-        <div className="model-selector-dropdown">
-          <div className="model-selector-search">
+        <div className="absolute top-[calc(100%+4px)] left-0 min-w-[300px] w-max max-w-[500px] bg-bg border border-border rounded-lg shadow-[0_4px_12px_rgba(0,0,0,0.15)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.4)] z-[1000] max-h-[300px] flex flex-col overflow-hidden">
+          <div className="p-2 border-b border-border flex gap-2 items-center">
             <input
               type="text"
               placeholder="Search models..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               autoFocus
-              className="model-selector-input"
+              className="flex-1 px-2.5 py-1.5 border border-border rounded text-[13px] outline-none transition-colors duration-150 bg-bg text-text focus:border-primary focus:shadow-[0_0_0_3px_rgba(0,122,255,0.1)] dark:focus:shadow-[0_0_0_3px_rgba(10,132,255,0.2)]"
             />
             <button
-              className="model-selector-refresh"
+              className="w-8 h-8 p-0 border border-border bg-bg-secondary rounded cursor-pointer flex items-center justify-center text-base transition-all duration-150 flex-shrink-0 hover:bg-hover hover:border-text-tertiary disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={loadModels}
               title="Refresh models"
               disabled={loading}
@@ -107,11 +106,11 @@ export function ModelSelector({
               {loading ? '⟳' : '↻'}
             </button>
           </div>
-          <div className="model-selector-list">
+          <div className="overflow-y-auto max-h-[250px] scrollbar-thin-sm">
             {loading ? (
-              <div className="model-selector-loading">Loading models...</div>
+              <div className="p-4 text-center text-[13px] text-text-secondary">Loading models...</div>
             ) : filteredModels.length === 0 ? (
-              <div className="model-selector-empty">
+              <div className="p-4 text-center text-[13px] text-text-secondary">
                 {searchQuery
                   ? 'No models found'
                   : 'No models available. Make sure Ollama is running.'}
@@ -120,8 +119,8 @@ export function ModelSelector({
               filteredModels.map(model => (
                 <button
                   key={model}
-                  className={`model-selector-option ${
-                    selectedModel === model ? 'selected' : ''
+                  className={`w-full px-3 py-2.5 text-left bg-transparent border-none text-[13px] text-text cursor-pointer transition-colors duration-150 ${
+                    selectedModel === model ? 'bg-active font-medium' : 'hover:bg-hover'
                   }`}
                   onClick={() => handleSelect(model)}
                 >

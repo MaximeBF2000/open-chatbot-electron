@@ -1,6 +1,7 @@
 # Architecture Document
 
 ## Overview
+
 Open Chatbot UI follows a standard Electron application architecture with a clear separation between the main process (Node.js) and the renderer process (React).
 
 ## Architecture Diagram
@@ -53,7 +54,7 @@ open_chatbot_ui/
 │   │
 │   ├── App.tsx           # Main React component
 │   ├── main.tsx          # React entry point
-│   └── App.css           # Global styles
+│   └── index.css           # Global styles
 │
 ├── dist/                  # Built renderer files
 ├── dist-electron/         # Built main process files
@@ -95,7 +96,9 @@ UI Update
 ## Key Components
 
 ### Main Process (`electron/main.ts`)
+
 - **Responsibilities**:
+
   - Window management
   - File system operations
   - IPC handlers for conversation CRUD
@@ -108,6 +111,7 @@ UI Update
   - `delete-conversation`: Delete a conversation
 
 ### Preload Script (`electron/preload.ts`)
+
 - **Purpose**: Secure bridge between main and renderer
 - **Exposes**: `window.electronAPI` with typed methods
 - **Security**: Uses `contextBridge` for safe IPC
@@ -115,6 +119,7 @@ UI Update
 ### React Components
 
 #### App.tsx
+
 - **Role**: Root component, orchestrates all features
 - **State Management**: Uses hooks for conversation and message state
 - **Key Functions**:
@@ -124,6 +129,7 @@ UI Update
   - Response regeneration
 
 #### Sidebar.tsx
+
 - **Purpose**: Display and manage conversation list
 - **Features**:
   - New conversation button
@@ -132,6 +138,7 @@ UI Update
   - Active conversation highlighting
 
 #### ChatArea.tsx
+
 - **Purpose**: Main chat interface
 - **Features**:
   - Message list rendering
@@ -140,6 +147,7 @@ UI Update
   - Message input integration
 
 #### Message.tsx
+
 - **Purpose**: Individual message display
 - **Features**:
   - User/assistant message styling
@@ -148,6 +156,7 @@ UI Update
   - Streaming indicator
 
 #### MessageInput.tsx
+
 - **Purpose**: Message input field
 - **Features**:
   - Auto-resizing textarea
@@ -158,6 +167,7 @@ UI Update
 ## Hooks
 
 ### useConversations
+
 - **Purpose**: Manage conversation list
 - **Returns**:
   - `conversations`: Array of conversation summaries
@@ -168,6 +178,7 @@ UI Update
   - `refreshConversations()`: Reload list
 
 ### useConversation
+
 - **Purpose**: Manage single conversation
 - **Returns**:
   - `conversation`: Full conversation object
@@ -182,6 +193,7 @@ UI Update
 ## Services
 
 ### aiService.ts
+
 - **Purpose**: AI integration layer
 - **Current Implementation**: Mock responses
 - **Extensible**: Easy to add real AI providers
@@ -192,6 +204,7 @@ UI Update
 ## Data Models
 
 ### Conversation
+
 ```typescript
 {
   id: string;
@@ -203,6 +216,7 @@ UI Update
 ```
 
 ### Message
+
 ```typescript
 {
   id: string;
@@ -231,6 +245,7 @@ UI Update
 ## Build Process
 
 1. **Development**:
+
    - Vite dev server for React (port 5173)
    - Electron loads from dev server
    - Hot module replacement for React
@@ -243,12 +258,14 @@ UI Update
 ## Extension Points
 
 ### Adding New AI Provider
+
 1. Update `aiService.ts`
 2. Add provider-specific logic
 3. Handle API calls and responses
 4. Add error handling
 
 ### Adding New Features
+
 1. Add UI components in `src/components/`
 2. Add hooks in `src/hooks/` if needed
 3. Add IPC handlers in `electron/main.ts` if needed
@@ -260,4 +277,3 @@ UI Update
 - **Virtual Scrolling**: Consider for long conversations (future)
 - **Debouncing**: File writes could be debounced (future)
 - **Memoization**: React.memo for expensive components (future)
-

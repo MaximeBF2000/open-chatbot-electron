@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react'
-import './MessageInput.css'
 
 interface MessageInputProps {
   onSend: (message: string) => void
@@ -41,8 +40,11 @@ export function MessageInput({
   }
 
   return (
-    <div className="message-input-container">
-      <form onSubmit={handleSubmit} className="message-input-form">
+    <div className="px-6 py-4 bg-bg border-t border-border">
+      <form
+        onSubmit={handleSubmit}
+        className="flex gap-3 items-end max-w-[900px] mx-auto"
+      >
         <textarea
           ref={textareaRef}
           value={message}
@@ -50,13 +52,13 @@ export function MessageInput({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled}
-          className="message-input"
+          className="flex-1 min-h-[44px] max-h-[200px] px-4 py-3 border border-border rounded-[20px] text-[15px] resize-none outline-none transition-all duration-200 leading-normal bg-bg text-text focus:border-primary focus:shadow-[0_0_0_3px_rgba(0,122,255,0.1)] dark:focus:shadow-[0_0_0_3px_rgba(10,132,255,0.2)] disabled:bg-bg-secondary disabled:cursor-not-allowed"
           rows={1}
         />
         <button
           type="submit"
           disabled={!message.trim() || disabled}
-          className="send-button"
+          className="w-11 h-11 border-none bg-primary text-white rounded-[22px] cursor-pointer flex items-center justify-center transition-all duration-200 flex-shrink-0 hover:bg-primary-hover hover:scale-105 active:scale-95 disabled:bg-toggle disabled:cursor-not-allowed disabled:transform-none"
           title="Send message (Enter)"
         >
           <svg

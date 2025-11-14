@@ -1,0 +1,150 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+/* Configure dark mode variant for class-based toggle */
+@custom-variant dark (&:where(.dark-mode, .dark-mode *));
+
+/* Define CSS variables for light/dark mode */
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f5f7;
+  --sidebar-bg: #f5f5f7;
+  --text-primary: #1d1d1f;
+  --text-secondary: #86868b;
+  --text-tertiary: #a1a1a6;
+  --border: #e5e5e7;
+  --hover-bg: #e8e8ed;
+  --active-bg: #d1e7ff;
+  --primary: #007aff;
+  --primary-hover: #0051d5;
+  --primary-active: #0040a8;
+  --danger: #ff3b30;
+  --toggle-bg: #c7c7cc;
+  --toggle-bg-hover: #a1a1a6;
+  --scrollbar-thumb: #c7c7cc;
+  --scrollbar-thumb-hover: #a1a1a6;
+}
+
+/* Dark mode colors */
+.dark-mode {
+  --bg-primary: #1c1c1e;
+  --bg-secondary: #000000;
+  --sidebar-bg: #1c1c1e;
+  --text-primary: #ffffff;
+  --text-secondary: #98989d;
+  --text-tertiary: #636366;
+  --border: #38383a;
+  --hover-bg: #2c2c2e;
+  --active-bg: #3a3a3c;
+  --primary: #0a84ff;
+  --primary-hover: #409cff;
+  --primary-active: #64b5ff;
+  --danger: #ff453a;
+  --toggle-bg: #48484a;
+  --toggle-bg-hover: #636366;
+  --scrollbar-thumb: #48484a;
+  --scrollbar-thumb-hover: #636366;
+}
+
+/* Define Tailwind theme colors that reference CSS variables */
+@theme {
+  /* Background colors */
+  --color-bg: var(--bg-primary);
+  --color-bg-secondary: var(--bg-secondary);
+  --color-sidebar: var(--sidebar-bg);
+  /* Text colors */
+  --color-text: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  /* UI colors */
+  --color-border: var(--border);
+  --color-hover: var(--hover-bg);
+  --color-active: var(--active-bg);
+  /* Brand colors */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-danger: var(--danger);
+  /* Toggle colors */
+  --color-toggle: var(--toggle-bg);
+  --color-toggle-hover: var(--toggle-bg-hover);
+}
+
+/* Base styles */
+@layer base {
+  * {
+    @apply m-0 p-0 box-border;
+  }
+
+  body {
+    @apply font-sans overflow-hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+      'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans',
+      'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    @apply bg-bg text-text transition-colors duration-300;
+  }
+
+  code {
+    font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+      monospace;
+  }
+
+  button {
+    font-family: inherit;
+  }
+
+  ::selection {
+    @apply bg-primary/30;
+  }
+
+  .dark-mode ::selection {
+    @apply bg-primary/30;
+  }
+}
+
+/* Custom scrollbar styles */
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply rounded;
+    background-color: var(--scrollbar-thumb);
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+
+  .scrollbar-thin-sm {
+    scrollbar-width: thin;
+  }
+
+  .scrollbar-thin-sm::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scrollbar-thin-sm::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  .scrollbar-thin-sm::-webkit-scrollbar-thumb {
+    @apply rounded;
+    background-color: var(--scrollbar-thumb);
+  }
+
+  .scrollbar-thin-sm::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+}

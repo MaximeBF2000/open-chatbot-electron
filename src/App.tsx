@@ -1,17 +1,14 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { ChatArea } from './components/ChatArea'
 import { ModelSelector } from './components/ModelSelector'
 import { useConversations } from './hooks/useConversations'
 import { useConversation } from './hooks/useConversation'
-import { generateAIResponse, generateAIResponseStream } from './services/aiService'
+import { generateAIResponseStream } from './services/aiService'
 import type { Conversation, Message } from './types'
-import './App.css'
-
-console.log('App.tsx: Component module loaded');
+import './index.css'
 
 function App() {
-  console.log('App.tsx: Component rendering');
   const [currentConversationId, setCurrentConversationId] = useState<
     string | null
   >(null)
@@ -29,9 +26,6 @@ function App() {
   const {
     conversation,
     loading: conversationLoading,
-    addMessage,
-    updateMessage,
-    regenerateResponse,
     saveConversation: saveConversationHook,
     refreshConversation
   } = useConversation(currentConversationId)
@@ -189,7 +183,7 @@ function App() {
     try {
       // Get conversation history up to (but not including) the user message we just added
       const conversationHistory = updatedConv.messages.slice(0, -1) // Exclude the last (user) message
-      
+
       // Create a placeholder assistant message for streaming
       const assistantMessageId = crypto.randomUUID()
       const assistantMessage: Message = {
@@ -247,7 +241,7 @@ function App() {
 
       const finalConv: Conversation = {
         ...latestConv,
-        messages: latestConv.messages.map(msg =>
+        messages: latestConv.messages.map((msg: Message) =>
           msg.id === assistantMessageId
             ? { ...msg, content: fullResponse }
             : msg
@@ -572,10 +566,8 @@ function App() {
     }
   }
 
-  console.log('App.tsx: Rendering JSX');
-  
   return (
-    <div className="app">
+    <div className="flex h-screen w-screen overflow-hidden">
       <Sidebar
         conversations={conversations}
         currentConversationId={currentConversationId}
@@ -584,8 +576,8 @@ function App() {
         onDeleteConversation={handleDeleteConversation}
         loading={conversationsLoading}
       />
-      <div className="chat-container">
-        <div className="chat-header">
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="px-6 py-3 border-b border-border bg-bg flex items-center justify-start">
           <ModelSelector
             selectedModel={selectedModel}
             onSelectModel={handleSelectModel}
