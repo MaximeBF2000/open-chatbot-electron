@@ -1,7 +1,9 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import { Pencil, RotateCw } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import type { Message as MessageType } from '../types'
+import { parseMessageContent } from '../utils/messageParser'
+import { ThoughtsSection } from './ThoughtsSection'
 
 interface MessageProps {
   message: MessageType
@@ -19,6 +21,20 @@ export function Message({
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(message.content)
   const isUser = message.role === 'user'
+
+  // Parse message content to separate thoughts from main content (only for assistant messages)
+  const parsedContent = useMemo(() => {
+    if (isUser) {
+      // For user messages, no parsing needed
+      return {
+        mainContent: message.content,
+        thoughts: [],
+        hasThoughts: false
+      }
+    }
+    // For assistant messages, parse to extract thoughts
+    return parseMessageContent(message.content)
+  }, [message.content, isUser])
 
   // Update editContent when message content changes (e.g., after save)
   React.useEffect(() => {
@@ -109,6 +125,9 @@ export function Message({
             </div>
           ) : (
             <div className="flex-1 min-w-0">
+              {!isUser && parsedContent.hasThoughts && (
+                <ThoughtsSection thoughts={parsedContent.thoughts} />
+              )}
               <div
                 className={`text-[15px] leading-normal break-words ${
                   isUser ? 'text-white whitespace-pre-wrap' : 'text-text'
@@ -117,8 +136,8 @@ export function Message({
                 {isUser ? (
                   formatContent(message.content)
                 ) : (
-                  <div className="prose prose-sm dark:prose-invert max-w-none prose-headings:mt-3 prose-headings:mb-1 prose-p:my-1 prose-p:first:mt-0 prose-p:last:mb-0 prose-code:text-text prose-code:bg-bg-secondary prose-pre:bg-bg-secondary prose-pre:text-text prose-a:text-primary prose-blockquote:text-text-secondary prose-blockquote:border-l-border prose-th:bg-bg-secondary prose-th:text-text prose-td:text-text prose-strong:text-text">
-                    {formatContent(message.content)}
+                  <div className="prose prose-lg dark:prose-invert max-w-none prose-headings:mt-4 prose-headings:mb-2 prose-p:my-2 prose-p:first:mt-0 prose-p:last:mb-0 prose-code:text-text prose-code:bg-bg-secondary prose-pre:bg-bg-secondary prose-pre:text-text prose-a:text-primary prose-blockquote:text-text-secondary prose-blockquote:border-l-border prose-th:bg-bg-secondary prose-th:text-text prose-td:text-text prose-strong:text-text">
+                    {formatContent(parsedContent.mainContent)}
                   </div>
                 )}
               </div>
