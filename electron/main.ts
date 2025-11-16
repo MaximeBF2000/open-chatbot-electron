@@ -1,7 +1,6 @@
 import { app, BrowserWindow, ipcMain, Menu } from 'electron'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
-import { existsSync } from 'fs'
 import {
   initDatabase,
   getDatabase,

@@ -1,4 +1,3 @@
-import React from 'react'
 import type { ConversationSummary } from '../types'
 import { Settings } from './Settings'
 
@@ -19,18 +18,6 @@ export function Sidebar({
   onDeleteConversation,
   loading = false
 }: SidebarProps) {
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
-    const now = new Date()
-    const diff = now.getTime() - date.getTime()
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-
-    if (days === 0) return 'Today'
-    if (days === 1) return 'Yesterday'
-    if (days < 7) return `${days} days ago`
-    return date.toLocaleDateString()
-  }
-
   return (
     <div className="w-[280px] h-screen bg-sidebar border-r border-border flex flex-col overflow-hidden">
       <div className="p-4 border-b border-border">
