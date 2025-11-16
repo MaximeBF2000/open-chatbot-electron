@@ -179,3 +179,53 @@ div code[class*='language-']::after {
   content: none !important;
   display: none !important;
 }
+
+/* Search highlight styles */
+.search-match {
+  background-color: rgba(255, 235, 59, 0.4);
+  padding: 2px 0;
+  border-radius: 2px;
+  color: inherit;
+}
+
+.dark-mode .search-match {
+  background-color: rgba(255, 235, 59, 0.3);
+}
+
+.search-match-active {
+  background-color: rgba(255, 193, 7, 0.6) !important;
+  box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.3);
+}
+
+.dark-mode .search-match-active {
+  background-color: rgba(255, 193, 7, 0.5) !important;
+  box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.4);
+}
+
+/* Ensure search highlights are visible in code blocks */
+pre .search-match,
+code .search-match,
+pre code .search-match {
+  background-color: rgba(255, 235, 59, 0.5) !important;
+  color: inherit !important;
+}
+
+.dark-mode pre .search-match,
+.dark-mode code .search-match,
+.dark-mode pre code .search-match {
+  background-color: rgba(255, 235, 59, 0.4) !important;
+}
+
+pre .search-match-active,
+code .search-match-active,
+pre code .search-match-active {
+  background-color: rgba(255, 193, 7, 0.7) !important;
+  box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.4) !important;
+}
+
+.dark-mode pre .search-match-active,
+.dark-mode code .search-match-active,
+.dark-mode pre code .search-match-active {
+  background-color: rgba(255, 193, 7, 0.6) !important;
+  box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.5) !important;
+}

@@ -1,27 +1,170 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { Pencil, RotateCw } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import type { Components } from 'react-markdown'
 import type { Message as MessageType } from '../types'
 // import { Thought } from './Thought'
 import { CodeBlock } from './CodeBlock'
+import { highlightText, countMatches } from '../utils/highlightText'
 
 interface MessageProps {
   message: MessageType
   onEdit?: (messageId: string, newContent: string) => void
   onRegenerate?: (messageId: string) => void
   isStreaming?: boolean
+  searchQuery?: string
+  activeMatchIndex?: number | null
+  matchStartIndex?: number
+  onMatchFound?: (messageId: string, matchCount: number) => void
 }
 
 export function Message({
   message,
   onEdit,
   onRegenerate,
-  isStreaming = false
+  isStreaming = false,
+  searchQuery = '',
+  activeMatchIndex = null,
+  matchStartIndex = 0,
+  onMatchFound
 }: MessageProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(message.content)
   const isUser = message.role === 'user'
+  const messageRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+
+  // Count matches in this message
+  const matchCount = searchQuery ? countMatches(message.content, searchQuery) : 0
+
+  // Notify parent of match count
+  useEffect(() => {
+    if (onMatchFound && matchCount > 0) {
+      onMatchFound(message.id, matchCount)
+    }
+  }, [matchCount, message.id, onMatchFound])
+
+  // Highlight matches in markdown content (assistant messages)
+  useEffect(() => {
+    if (isUser || !contentRef.current) {
+      // For user messages, highlights are handled in formatContent
+      return
+    }
+
+    const container = contentRef.current
+    if (!container) return
+
+    // Helper function to remove all highlights
+    const removeHighlights = () => {
+      const existingHighlights = container.querySelectorAll('.search-match')
+      existingHighlights.forEach(el => {
+        const parent = el.parentNode
+        if (parent) {
+          parent.replaceChild(document.createTextNode(el.textContent || ''), el)
+          parent.normalize()
+        }
+      })
+    }
+
+    // If no search query, remove all highlights and return
+    if (!searchQuery) {
+      // Use requestAnimationFrame to ensure DOM is ready
+      requestAnimationFrame(() => {
+        removeHighlights()
+      })
+      return
+    }
+
+    const highlightMarkdownMatches = () => {
+      // Remove previous highlights
+      removeHighlights()
+
+      // Find and highlight text nodes (including code blocks)
+      const walker = document.createTreeWalker(
+        container,
+        NodeFilter.SHOW_TEXT,
+        null // Accept all text nodes, including those in code blocks
+      )
+
+      const textNodes: Text[] = []
+      let node
+      while ((node = walker.nextNode())) {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent) {
+          textNodes.push(node as Text)
+        }
+      }
+
+      let globalMatchIndex = matchStartIndex
+
+      textNodes.forEach(textNode => {
+        const text = textNode.textContent || ''
+        const regex = new RegExp(
+          `(${searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`,
+          'gi'
+        )
+        const matches: Array<{ index: number; length: number; text: string }> =
+          []
+        let match
+
+        while ((match = regex.exec(text)) !== null) {
+          matches.push({
+            index: match.index,
+            length: match[0].length,
+            text: match[0]
+          })
+          if (match.index === regex.lastIndex) {
+            regex.lastIndex++
+          }
+        }
+
+        if (matches.length > 0) {
+          // Replace text node with highlighted version
+          const fragment = document.createDocumentFragment()
+          let lastIndex = 0
+
+          matches.forEach((match, i) => {
+            // Add text before match
+            if (match.index > lastIndex) {
+              fragment.appendChild(
+                document.createTextNode(text.substring(lastIndex, match.index))
+              )
+            }
+
+            // Add highlighted match
+            const mark = document.createElement('mark')
+            mark.className = 'search-match'
+            const isActive =
+              activeMatchIndex !== null &&
+              globalMatchIndex === activeMatchIndex
+            if (isActive) {
+              mark.classList.add('search-match-active')
+            }
+            mark.setAttribute('data-match-index', globalMatchIndex.toString())
+            mark.textContent = match.text
+            fragment.appendChild(mark)
+
+            globalMatchIndex++
+            lastIndex = match.index + match.length
+          })
+
+          // Add remaining text
+          if (lastIndex < text.length) {
+            fragment.appendChild(
+              document.createTextNode(text.substring(lastIndex))
+            )
+          }
+
+          textNode.parentNode?.replaceChild(fragment, textNode)
+        }
+      })
+    }
+
+    // Use a small delay to ensure markdown is rendered
+    const timeoutId = setTimeout(highlightMarkdownMatches, 0)
+    return () => {
+      clearTimeout(timeoutId)
+    }
+  }, [searchQuery, activeMatchIndex, matchStartIndex, isUser, message.content])
 
   // Update editContent when message content changes (e.g., after save)
   React.useEffect(() => {
@@ -113,8 +256,28 @@ export function Message({
   )
 
   const formatContent = (content: string) => {
-    // For user messages, keep simple text formatting
+    // For user messages, keep simple text formatting with search highlighting
     if (isUser) {
+      if (searchQuery) {
+        const lines = content.split('\n')
+        let currentMatchIndex = matchStartIndex
+        return lines.map((line, i) => {
+          const lineMatchCount = countMatches(line, searchQuery)
+          const highlighted = highlightText(
+            line,
+            searchQuery,
+            activeMatchIndex,
+            currentMatchIndex
+          )
+          currentMatchIndex += lineMatchCount
+          return (
+            <React.Fragment key={i}>
+              {highlighted}
+              {i < lines.length - 1 && <br />}
+            </React.Fragment>
+          )
+        })
+      }
       return content.split('\n').map((line, i) => (
         <React.Fragment key={i}>
           {line}
@@ -123,6 +286,7 @@ export function Message({
       ))
     }
     // For assistant messages, use markdown with custom components
+    // Highlighting is done via useEffect on the rendered DOM
     return (
       <ReactMarkdown components={markdownComponents}>{content}</ReactMarkdown>
     )
@@ -130,9 +294,11 @@ export function Message({
 
   return (
     <div
+      ref={messageRef}
       className={`flex w-full px-5 box-border ${
         isUser ? 'justify-end' : 'justify-center'
       } ${!isUser ? 'py-0.5' : 'py-1'}`}
+      data-message-id={message.id}
     >
       <div
         className={`inline-flex flex-col group ${
@@ -187,6 +353,7 @@ export function Message({
                   />
                 )} */}
               <div
+                ref={contentRef}
                 className={`text-[15px] leading-normal wrap-break-words ${
                   isUser ? 'text-white whitespace-pre-wrap' : 'text-text'
                 }`}
