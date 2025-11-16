@@ -1,5 +1,5 @@
 import type { ConversationSummary } from '../types'
-import { Settings } from './Settings'
+import { SettingsMenu } from './SettingsMenu'
 
 interface SidebarProps {
   conversations: ConversationSummary[]
@@ -75,7 +75,7 @@ export function Sidebar({
         )}
       </div>
 
-      <Settings />
+      <SettingsMenu />
     </div>
   )
 }

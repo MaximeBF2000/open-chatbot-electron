@@ -19,6 +19,10 @@ function App() {
     'openchatbot:selectedModel',
     null
   )
+  const [customInstructions] = useLocalStorageState<string>(
+    'openchatbot:customInstructions',
+    ''
+  )
 
   const {
     conversations,
@@ -203,7 +207,8 @@ function App() {
               messages: latestMessages
             })
           }
-        }
+        },
+        customInstructions || undefined
       )
 
       // Get the latest conversation state and save final response
@@ -340,7 +345,8 @@ function App() {
             messages: updatedMessages
           }
           saveConversationHook(updatedConv)
-        }
+        },
+        customInstructions || undefined
       )
 
       const finalConv: Conversation = {
@@ -457,7 +463,8 @@ function App() {
               messages: updatedMessages
             }
             saveConversationHook(updatedConv)
-          }
+          },
+          customInstructions || undefined
         )
 
         const finalConv: Conversation = {

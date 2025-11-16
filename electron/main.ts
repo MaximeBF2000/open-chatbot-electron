@@ -274,12 +274,13 @@ ipcMain.handle('delete-conversation', async (_, conversationId: string) => {
 // Generate AI response
 ipcMain.handle(
   'generate-ai-response',
-  async (_, userMessage: string, conversationHistory: any[], model: string) => {
+  async (_, userMessage: string, conversationHistory: any[], model: string, customInstructions?: string) => {
     try {
       const response = await generateAIResponse(
         userMessage,
         conversationHistory,
-        model
+        model,
+        customInstructions
       )
       return { success: true, response }
     } catch (error) {
@@ -299,7 +300,8 @@ ipcMain.handle(
     event,
     userMessage: string,
     conversationHistory: any[],
-    model: string
+    model: string,
+    customInstructions?: string
   ) => {
     const streamId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
     const sender = event.sender // Get the webContents that sent the request
@@ -311,7 +313,8 @@ ipcMain.handle(
         for await (const chunk of generateAIResponseStream(
           userMessage,
           conversationHistory,
-          model
+          model,
+          customInstructions
         )) {
           fullResponse += chunk
           // Send chunk to renderer immediately as it arrives

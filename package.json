@@ -44,6 +44,7 @@
     "@langchain/core": "^1.0.4",
     "@langchain/ollama": "^1.0.1",
     "@types/react-syntax-highlighter": "^15.5.13",
+    "clsx": "^2.1.1",
     "langchain": "^1.0.4",
     "lucide-react": "^0.553.0",
     "node-wav": "^0.0.2",
@@ -53,6 +54,7 @@
     "react-syntax-highlighter": "^16.1.0",
     "smart-whisper": "^0.8.1",
     "sql.js": "^1.10.3",
+    "tailwind-merge": "^3.4.0",
     "zod": "^4.1.12"
   },
   "build": {

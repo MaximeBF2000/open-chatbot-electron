@@ -16,13 +16,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   generateAIResponse: (
     userMessage: string,
     conversationHistory: any[],
-    model: string
+    model: string,
+    customInstructions?: string
   ) =>
     ipcRenderer.invoke(
       'generate-ai-response',
       userMessage,
       conversationHistory,
-      model
+      model,
+      customInstructions
     ),
   // Speech-to-text
   transcribeAudio: (audioBuffer: ArrayBuffer) =>
@@ -32,6 +34,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     userMessage: string,
     conversationHistory: any[],
     model: string,
+    customInstructions: string | undefined,
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void
@@ -42,7 +45,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         'generate-ai-response-stream',
         userMessage,
         conversationHistory,
-        model
+        model,
+        customInstructions
       )
       .then(
         (result: { success: boolean; streamId?: string; error?: string }) => {
@@ -112,12 +116,14 @@ export type ElectronAPI = {
   generateAIResponse: (
     userMessage: string,
     conversationHistory: any[],
-    model: string
+    model: string,
+    customInstructions?: string
   ) => Promise<{ success: boolean; response?: string; error?: string }>
   generateAIResponseStream: (
     userMessage: string,
     conversationHistory: any[],
     model: string,
+    customInstructions: string | undefined,
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void

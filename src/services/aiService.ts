@@ -36,13 +36,15 @@ export async function checkOllamaAvailability(): Promise<boolean> {
 export async function generateAIResponse(
   userMessage: string,
   conversationHistory: Message[],
-  model: string = 'llama2'
+  model: string = 'llama2',
+  customInstructions?: string
 ): Promise<string> {
   try {
     const result = await window.electronAPI.generateAIResponse(
       userMessage,
       conversationHistory,
-      model
+      model,
+      customInstructions
     )
 
     if (!result.success) {
@@ -65,7 +67,8 @@ export async function generateAIResponseStream(
   userMessage: string,
   conversationHistory: Message[],
   model: string = 'llama2',
-  onChunk?: (chunk: string) => void
+  onChunk?: (chunk: string) => void,
+  customInstructions?: string
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     let fullResponse = ''
@@ -74,6 +77,7 @@ export async function generateAIResponseStream(
       userMessage,
       conversationHistory,
       model,
+      customInstructions || undefined,
       // onChunk - called for each chunk as it arrives
       (chunk: string) => {
         fullResponse += chunk

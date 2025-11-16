@@ -77,7 +77,7 @@ function convertMessagesToLangChain(
 /**
  * Create a LangChain agent with tools
  */
-function createLangChainAgent(model: string) {
+function createLangChainAgent(model: string, customInstructions?: string) {
   const llm = new ChatOllama({
     baseUrl: OLLAMA_BASE_URL,
     model: model,
@@ -85,11 +85,18 @@ function createLangChainAgent(model: string) {
   })
 
   const webSearchTool = createWebSearchTool()
+
+  // Build system prompt with custom instructions
+  let systemPrompt =
+    'You are a helpful AI assistant. Use tools when needed to provide accurate and up-to-date information.'
+  if (customInstructions && customInstructions.trim()) {
+    systemPrompt = `${systemPrompt}\n\n<custom_instructions>\n${customInstructions.trim()}\n</custom_instructions>`
+  }
+
   const agent = createAgent({
     model: llm,
     tools: [webSearchTool],
-    systemPrompt:
-      'You are a helpful AI assistant. Use tools when needed to provide accurate and up-to-date information.'
+    systemPrompt
   })
 
   return agent
@@ -101,11 +108,12 @@ function createLangChainAgent(model: string) {
 export async function generateAIResponse(
   userMessage: string,
   conversationHistory: Message[],
-  model: string = 'llama2'
+  model: string = 'llama2',
+  customInstructions?: string
 ): Promise<string> {
   try {
     const langchainMessages = convertMessagesToLangChain(conversationHistory)
-    const agent = createLangChainAgent(model)
+    const agent = createLangChainAgent(model, customInstructions)
 
     const allMessages = [...langchainMessages, new HumanMessage(userMessage)]
 
@@ -148,9 +156,11 @@ export async function generateAIResponse(
 export async function* generateAIResponseStream(
   userMessage: string,
   conversationHistory: Message[],
-  model: string = 'llama2'
+  model: string = 'llama2',
+  customInstructions?: string
 ): AsyncGenerator<string, void, unknown> {
   try {
+    console.log({ conversationHistory })
     const langchainMessages = convertMessagesToLangChain(conversationHistory)
 
     const llm = new ChatOllama({
@@ -159,7 +169,18 @@ export async function* generateAIResponseStream(
       temperature: 0.7
     })
 
-    const allMessages = [...langchainMessages, new HumanMessage(userMessage)]
+    // Build system message with custom instructions
+    let systemPrompt = 'You are a helpful AI assistant.'
+    if (customInstructions && customInstructions.trim()) {
+      systemPrompt = `${systemPrompt}\n\nCustom Instructions:\n${customInstructions.trim()}`
+    }
+    const systemMessage = new SystemMessage(systemPrompt)
+
+    const allMessages = [
+      systemMessage,
+      ...langchainMessages,
+      new HumanMessage(userMessage)
+    ]
 
     const stream = await llm.stream(allMessages)
 
