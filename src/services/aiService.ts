@@ -14,7 +14,6 @@ export async function getOllamaModels(): Promise<string[]> {
   try {
     return await window.electronAPI.getOllamaModels()
   } catch (error) {
-    console.error('Error fetching Ollama models:', error)
     return []
   }
 }
@@ -27,7 +26,6 @@ export async function checkOllamaAvailability(): Promise<boolean> {
     const models = await getOllamaModels()
     return models.length > 0
   } catch (error) {
-    console.error('Ollama availability check failed:', error)
     return false
   }
 }
@@ -53,11 +51,7 @@ export async function generateAIResponse(
 
     return result.response || 'No response generated'
   } catch (error) {
-    console.error('Error generating AI response:', error)
-
-    if (error instanceof Error) {
-      throw error
-    }
+    if (error instanceof Error) throw error
 
     throw new Error('Failed to generate AI response')
   }

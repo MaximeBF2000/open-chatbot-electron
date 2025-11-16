@@ -36,7 +36,6 @@ export function VoiceInputButton({
         await recorder.startRecording()
         setState('recording')
       } catch (error) {
-        console.error('Failed to start recording:', error)
         alert(
           error instanceof Error
             ? error.message
@@ -61,7 +60,6 @@ export function VoiceInputButton({
           throw new Error(transcriptionResult.error || 'Transcription failed')
         }
       } catch (error) {
-        console.error('Transcription error:', error)
         alert(
           error instanceof Error
             ? error.message

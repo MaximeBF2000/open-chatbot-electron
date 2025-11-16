@@ -53,7 +53,6 @@ function createWebSearchTool() {
           return `No results found for "${query}". The search may not have returned useful information.`
         }
       } catch (error) {
-        console.error('Web search error:', error)
         return `Error performing web search for "${query}". Please try rephrasing your question.`
       }
     }
@@ -108,10 +107,7 @@ export async function generateAIResponse(
     const langchainMessages = convertMessagesToLangChain(conversationHistory)
     const agent = createLangChainAgent(model)
 
-    const allMessages = [
-      ...langchainMessages,
-      new HumanMessage(userMessage)
-    ]
+    const allMessages = [...langchainMessages, new HumanMessage(userMessage)]
 
     const result = await agent.invoke({
       messages: allMessages
@@ -129,8 +125,6 @@ export async function generateAIResponse(
 
     return responseText || 'No response generated'
   } catch (error) {
-    console.error('Error generating AI response:', error)
-
     if (error instanceof Error) {
       if (
         error.message.includes('fetch') ||
@@ -165,10 +159,7 @@ export async function* generateAIResponseStream(
       temperature: 0.7
     })
 
-    const allMessages = [
-      ...langchainMessages,
-      new HumanMessage(userMessage)
-    ]
+    const allMessages = [...langchainMessages, new HumanMessage(userMessage)]
 
     const stream = await llm.stream(allMessages)
 
@@ -179,8 +170,6 @@ export async function* generateAIResponseStream(
       }
     }
   } catch (error) {
-    console.error('Error generating AI response (streaming):', error)
-
     if (error instanceof Error) {
       if (
         error.message.includes('fetch') ||
@@ -197,4 +186,3 @@ export async function* generateAIResponseStream(
     throw new Error('Failed to generate AI response')
   }
 }
-

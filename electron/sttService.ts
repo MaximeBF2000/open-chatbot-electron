@@ -57,20 +57,16 @@ class STTService {
     // Check if model already exists
     if (manager.check(this.modelName)) {
       const modelPath = manager.resolve(this.modelName)
-      console.log(`Model already exists at: ${modelPath}`)
       return modelPath
     }
 
-    console.log(`Downloading Whisper model: ${this.modelName}...`)
     try {
       // Use smart-whisper's manager to download the model
       // Models are stored in ~/.smart-whisper/models/ by default
       await manager.download(this.modelName)
       const modelPath = manager.resolve(this.modelName)
-      console.log(`Model downloaded successfully to: ${modelPath}`)
       return modelPath
     } catch (error) {
-      console.error('Error downloading model:', error)
       throw new Error(
         `Failed to download model: ${this.modelName}. ${
           error instanceof Error ? error.message : 'Unknown error'
@@ -95,8 +91,6 @@ class STTService {
 
     this.initializationPromise = (async () => {
       try {
-        console.log(`Initializing Whisper model: ${this.modelName}...`)
-
         // Ensure model is downloaded
         this.modelPath = await this.ensureModelDownloaded()
 
@@ -107,17 +101,10 @@ class STTService {
         })
 
         this.isInitialized = true
-        console.log('Whisper model initialized successfully')
       } catch (error) {
         this.initializationPromise = null
         const errorMessage =
           error instanceof Error ? error.message : 'Unknown error'
-        const errorStack = error instanceof Error ? error.stack : undefined
-        console.error('STT initialization error:', errorMessage)
-        if (errorStack) {
-          console.error('Error stack:', errorStack)
-        }
-        console.error('Full error object:', error)
         throw new Error(
           `Failed to initialize STT model: ${errorMessage}. Model: ${this.modelName}`
         )

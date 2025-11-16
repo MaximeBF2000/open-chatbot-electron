@@ -110,7 +110,6 @@ ipcMain.handle('get-conversations', async () => {
     stmt.free()
     return conversations
   } catch (error) {
-    console.error('Error reading conversations:', error)
     return []
   }
 })
@@ -129,7 +128,6 @@ ipcMain.handle('get-conversation', async (_, conversationId: string) => {
     // Step to the first row before getting the object
     if (!stmt.step()) {
       stmt.free()
-      console.log('Conversation not found in database:', conversationId)
       return null
     }
 
@@ -142,10 +140,7 @@ ipcMain.handle('get-conversation', async (_, conversationId: string) => {
     }
     stmt.free()
 
-    if (!convResult.id) {
-      console.log('Conversation result has no id:', convResult)
-      return null
-    }
+    if (!convResult.id) return null
 
     const conversation = {
       id: convResult.id,
@@ -201,7 +196,6 @@ ipcMain.handle('get-conversation', async (_, conversationId: string) => {
       updatedAt: conversation.updated_at
     }
   } catch (error) {
-    console.error('Error reading conversation:', error)
     return null
   }
 })
@@ -259,7 +253,6 @@ ipcMain.handle('save-conversation', async (_, conversation: any) => {
 
     return { success: true }
   } catch (error) {
-    console.error('Error saving conversation:', error)
     return { success: false, error: String(error) }
   }
 })
@@ -275,7 +268,6 @@ ipcMain.handle('delete-conversation', async (_, conversationId: string) => {
     persistDatabase()
     return { success: true }
   } catch (error) {
-    console.error('Error deleting conversation:', error)
     return { success: false, error: String(error) }
   }
 })
@@ -292,7 +284,6 @@ ipcMain.handle(
       )
       return { success: true, response }
     } catch (error) {
-      console.error('Error in generate-ai-response IPC:', error)
       return {
         success: false,
         error:
@@ -330,7 +321,6 @@ ipcMain.handle(
         // Send completion signal
         sender.send('ai-response-done', streamId, fullResponse)
       } catch (error) {
-        console.error('Error in generate-ai-response-stream IPC:', error)
         sender.send(
           'ai-response-error',
           streamId,
@@ -357,9 +347,6 @@ ipcMain.handle('get-ollama-models', async () => {
     })
 
     if (!response.ok) {
-      console.error(
-        `Ollama API error: ${response.status} ${response.statusText}`
-      )
       throw new Error(
         `Ollama API error: ${response.status} ${response.statusText}`
       )
@@ -368,7 +355,6 @@ ipcMain.handle('get-ollama-models', async () => {
     const data = await response.json()
 
     if (!data || !data.models || !Array.isArray(data.models)) {
-      console.warn('Unexpected Ollama API response format:', data)
       return []
     }
 
@@ -383,11 +369,6 @@ ipcMain.handle('get-ollama-models', async () => {
 
     return models
   } catch (error) {
-    console.error('Error fetching Ollama models:', error)
-    if (error instanceof Error) {
-      console.error('Error message:', error.message)
-      console.error('Error stack:', error.stack)
-    }
     return []
   }
 })
@@ -407,7 +388,6 @@ ipcMain.handle('transcribe-audio', async (_, audioBuffer: ArrayBuffer) => {
       segments: result.segments
     }
   } catch (error) {
-    console.error('Error transcribing audio:', error)
     return {
       success: false,
       error:

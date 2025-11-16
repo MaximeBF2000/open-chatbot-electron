@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from 'react'
 import { Pencil, RotateCw } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
+import type { Components } from 'react-markdown'
 import type { Message as MessageType } from '../types'
-import { parseMessageContent } from '../utils/messageParser'
-import { ThoughtsSection } from './ThoughtsSection'
+// import { Thought } from './Thought'
+import { CodeBlock } from './CodeBlock'
 
 interface MessageProps {
   message: MessageType
@@ -21,20 +22,6 @@ export function Message({
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(message.content)
   const isUser = message.role === 'user'
-
-  // Parse message content to separate thoughts from main content (only for assistant messages)
-  const parsedContent = useMemo(() => {
-    if (isUser) {
-      // For user messages, no parsing needed
-      return {
-        mainContent: message.content,
-        thoughts: [],
-        hasThoughts: false
-      }
-    }
-    // For assistant messages, parse to extract thoughts
-    return parseMessageContent(message.content)
-  }, [message.content, isUser])
 
   // Update editContent when message content changes (e.g., after save)
   React.useEffect(() => {
@@ -61,6 +48,70 @@ export function Message({
     setIsEditing(false)
   }
 
+  // Check if dark mode is active (reacts to theme changes)
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    return document.documentElement.classList.contains('dark-mode')
+  })
+
+  React.useEffect(() => {
+    // Watch for theme changes
+    const observer = new MutationObserver(() => {
+      setIsDarkMode(document.documentElement.classList.contains('dark-mode'))
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    })
+    return () => observer.disconnect()
+  }, [])
+
+  // Custom components for ReactMarkdown
+  const markdownComponents: Components = useMemo(
+    () => ({
+      // Custom code block component with syntax highlighting
+      code({ className, children, ...props }) {
+        const match = /language-(\w+)/.exec(className || '')
+        const language = match ? match[1] : ''
+        // Clean the code string: remove trailing newline and any backticks at start/end
+        let codeString = String(children).replace(/\n$/, '')
+        // Remove backticks if they appear at the beginning or end
+        codeString = codeString.replace(/^`+|`+$/g, '').trim()
+
+        // Check if this is inline code by checking if className doesn't have language prefix
+        // Inline code typically doesn't have a language class
+        const isInline = !className || !className.startsWith('language-')
+
+        // Inline code (backticks)
+        if (isInline) {
+          return (
+            <code
+              className="px-1.5 py-0.5 rounded bg-bg-secondary text-text font-mono text-[14px]"
+              {...props}
+            >
+              {children}
+            </code>
+          )
+        }
+
+        // Code block with syntax highlighting
+        return (
+          <CodeBlock
+            code={codeString}
+            language={language}
+            isDark={isDarkMode}
+          />
+        )
+      },
+      // Custom pre component - just pass through since CodeBlock handles its own container
+      pre({ children }) {
+        // If the child is our CodeBlock (which has its own container), don't wrap it
+        // Otherwise, render normally for other pre content
+        return <>{children}</>
+      }
+    }),
+    [isDarkMode]
+  )
+
   const formatContent = (content: string) => {
     // For user messages, keep simple text formatting
     if (isUser) {
@@ -71,8 +122,10 @@ export function Message({
         </React.Fragment>
       ))
     }
-    // For assistant messages, use markdown
-    return <ReactMarkdown>{content}</ReactMarkdown>
+    // For assistant messages, use markdown with custom components
+    return (
+      <ReactMarkdown components={markdownComponents}>{content}</ReactMarkdown>
+    )
   }
 
   return (
@@ -87,9 +140,9 @@ export function Message({
         } max-w-[70%] min-w-[120px] relative ${!isUser ? 'w-[70%] p-0' : ''}`}
       >
         <div
-          className={`inline-flex flex-col w-full relative break-words ${
+          className={`inline-flex flex-col w-full relative wrap-break-words ${
             isUser
-              ? 'bg-gradient-to-br from-primary to-primary-hover text-white rounded-[18px_18px_4px_18px] px-3.5 py-2.5 shadow-sm dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)]'
+              ? 'bg-linear-to-br from-primary to-primary-hover text-white rounded-[18px_18px_4px_18px] px-3.5 py-2.5 shadow-sm dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)]'
               : 'bg-transparent text-text rounded-none p-0 shadow-none w-full'
           }`}
         >
@@ -125,11 +178,16 @@ export function Message({
             </div>
           ) : (
             <div className="flex-1 min-w-0">
-              {!isUser && parsedContent.hasThoughts && (
-                <ThoughtsSection thoughts={parsedContent.thoughts} />
-              )}
+              {/* Show thoughts section if we have thoughts or are currently in a thought (streaming) */}
+              {/* {!isUser &&
+                (parsedContent.hasThoughts || parsedContent.isInThought) && (
+                  <Thought
+                    thought={parsedContent.thoughts[0]}
+                    isStreaming={isStreaming && parsedContent.isInThought}
+                  />
+                )} */}
               <div
-                className={`text-[15px] leading-normal break-words ${
+                className={`text-[15px] leading-normal wrap-break-words ${
                   isUser ? 'text-white whitespace-pre-wrap' : 'text-text'
                 }`}
               >
@@ -137,7 +195,7 @@ export function Message({
                   formatContent(message.content)
                 ) : (
                   <div className="prose prose-lg dark:prose-invert max-w-none prose-headings:mt-4 prose-headings:mb-2 prose-p:my-2 prose-p:first:mt-0 prose-p:last:mb-0 prose-code:text-text prose-code:bg-bg-secondary prose-pre:bg-bg-secondary prose-pre:text-text prose-a:text-primary prose-blockquote:text-text-secondary prose-blockquote:border-l-border prose-th:bg-bg-secondary prose-th:text-text prose-td:text-text prose-strong:text-text">
-                    {formatContent(parsedContent.mainContent)}
+                    {formatContent(message.content)}
                   </div>
                 )}
               </div>

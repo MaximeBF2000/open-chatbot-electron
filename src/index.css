@@ -148,3 +148,34 @@
     background-color: var(--scrollbar-thumb-hover);
   }
 }
+
+/* Code block dark mode fixes - remove "selected" appearance */
+.code-block-dark pre[class*='language-'],
+.code-block-dark code[class*='language-'] {
+  background: transparent !important;
+}
+
+.code-block-dark .token {
+  background: transparent !important;
+}
+
+.code-block-dark span[class*='token'] {
+  background: transparent !important;
+}
+
+/* Remove backticks from code block pseudo-elements */
+/* Target all code blocks with language classes */
+code[class*='language-']::before,
+code[class*='language-']::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Also target code inside pre tags */
+pre code[class*='language-']::before,
+pre code[class*='language-']::after,
+div code[class*='language-']::before,
+div code[class*='language-']::after {
+  content: none !important;
+  display: none !important;
+}

@@ -4,6 +4,7 @@ import { ChatArea } from './components/ChatArea'
 import { ModelSelector } from './components/ModelSelector'
 import { useConversations } from './hooks/useConversations'
 import { useConversation } from './hooks/useConversation'
+import { useLocalStorageState } from './hooks/useLocalStorageState'
 import { generateAIResponseStream } from './services/aiService'
 import type { Conversation, Message } from './types'
 import './index.css'
@@ -14,7 +15,10 @@ function App() {
   >(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [isStreaming, setIsStreaming] = useState(false)
-  const [selectedModel, setSelectedModel] = useState<string | null>(null)
+  const [selectedModel, setSelectedModel] = useLocalStorageState<string | null>(
+    'openchatbot:selectedModel',
+    null
+  )
 
   const {
     conversations,
@@ -39,17 +43,12 @@ function App() {
 
   // Update selected model when conversation changes
   useEffect(() => {
-    if (conversation) {
-      setSelectedModel(conversation.model)
-    } else {
-      setSelectedModel(null)
-    }
+    if (conversation && conversation.model) setSelectedModel(conversation.model)
   }, [conversation])
 
   const handleNewConversation = async () => {
     const newId = await createConversation()
     setCurrentConversationId(newId)
-    setSelectedModel(null)
   }
 
   const handleSelectModel = async (model: string) => {
@@ -92,9 +91,7 @@ function App() {
 
     // Create a new conversation if none exists
     if (!currentConv) {
-      console.log('No conversation exists, creating new one...')
       const newId = await createConversation()
-      console.log('Created conversation with ID:', newId)
       currentConvId = newId
       setCurrentConversationId(newId)
 
@@ -104,12 +101,8 @@ function App() {
       // Try to load the conversation multiple times with retries
       let retries = 3
       while (!currentConv && retries > 0) {
-        console.log(
-          `Attempting to load conversation ${newId}, retries left: ${retries}`
-        )
         currentConv = await window.electronAPI.getConversation(newId)
         if (currentConv) {
-          console.log('Successfully loaded conversation:', currentConv.id)
           break
         }
         await new Promise(resolve => setTimeout(resolve, 100))
@@ -127,32 +120,16 @@ function App() {
 
     // Ensure we have a conversation before proceeding
     if (!currentConv && currentConvId) {
-      console.log('Attempting to load conversation:', currentConvId)
       currentConv = await window.electronAPI.getConversation(currentConvId)
       if (currentConv) {
-        console.log('Loaded conversation:', currentConv.id)
         await refreshConversation()
-      } else {
-        console.error('Failed to load conversation with ID:', currentConvId)
       }
     }
 
     if (!currentConv) {
-      console.error(
-        'Failed to load conversation after all attempts. ID:',
-        currentConvId
-      )
       alert('Failed to load conversation. Please try again.')
       return
     }
-
-    console.log(
-      'Using conversation:',
-      currentConv.id,
-      'with',
-      currentConv.messages.length,
-      'messages'
-    )
 
     // Add user message directly to database and refresh
     const userMessage: Message = {
@@ -171,10 +148,8 @@ function App() {
           : currentConv.title
     }
 
-    console.log('Saving user message to conversation:', updatedConv.id)
     // Use the hook's saveConversation to update state immediately
     await saveConversationHook(updatedConv)
-    console.log('User message saved, state updated')
 
     // Generate AI response with full conversation history using streaming
     setIsGenerating(true)
@@ -226,7 +201,7 @@ function App() {
             saveConversationHook({
               ...streamingConv,
               messages: latestMessages
-            }).catch(console.error)
+            })
           }
         }
       )
@@ -251,7 +226,6 @@ function App() {
       // Save final conversation with complete response
       await saveConversationHook(finalConv)
     } catch (error) {
-      console.error('Error generating response:', error)
       const errorMessage =
         error instanceof Error
           ? error.message
@@ -269,7 +243,6 @@ function App() {
         currentConvId!
       )
       if (!latestConv) {
-        console.error('Failed to load conversation for error message')
         return
       }
 
@@ -287,44 +260,24 @@ function App() {
   }
 
   const handleEditMessage = async (messageId: string, newContent: string) => {
-    console.log('handleEditMessage called:', { messageId, newContent })
-
     if (!selectedModel) {
       alert('Please select a model first')
       return
     }
 
-    if (!conversation) {
-      console.error('No conversation available')
-      return
-    }
-
-    console.log('Current conversation messages:', conversation.messages.length)
+    if (!conversation) return
 
     // Find the index of the message being edited
     const messageIndex = conversation.messages.findIndex(
       m => m.id === messageId
     )
 
-    console.log('Message index:', messageIndex)
-
-    if (messageIndex === -1) {
-      console.error('Message not found:', messageId)
-      return
-    }
+    if (messageIndex === -1) return
 
     const message = conversation.messages[messageIndex]
-    console.log('Message to edit:', {
-      id: message.id,
-      role: message.role,
-      content: message.content
-    })
 
     // Only handle editing user messages
-    if (message.role !== 'user') {
-      console.log('Not a user message, skipping')
-      return
-    }
+    if (message.role !== 'user') return
 
     // Update the message content
     const updatedMessage = {
@@ -336,21 +289,13 @@ function App() {
     const messagesUpToEdit = conversation.messages.slice(0, messageIndex)
     const updatedMessages = [...messagesUpToEdit, updatedMessage]
 
-    console.log('Messages after edit:', {
-      before: messagesUpToEdit.length,
-      after: updatedMessages.length,
-      removed: conversation.messages.length - updatedMessages.length
-    })
-
     // Save the conversation with the edited message and removed subsequent messages
     const updatedConv: Conversation = {
       ...conversation,
       messages: updatedMessages
     }
 
-    console.log('Saving conversation with edited message...')
     await saveConversationHook(updatedConv)
-    console.log('Conversation saved, generating new response...')
 
     // Generate a new assistant response based on the edited message
     setIsGenerating(true)
@@ -359,11 +304,6 @@ function App() {
     try {
       // Get conversation history up to (but not including) the edited user message
       const conversationHistory = messagesUpToEdit
-      console.log(
-        'Generating response with history:',
-        conversationHistory.length,
-        'messages'
-      )
 
       // Create a placeholder assistant message for streaming
       const assistantMessageId = crypto.randomUUID()
@@ -399,11 +339,9 @@ function App() {
             ...streamingConv,
             messages: updatedMessages
           }
-          saveConversationHook(updatedConv).catch(console.error)
+          saveConversationHook(updatedConv)
         }
       )
-
-      console.log('Response generated:', fullResponse.substring(0, 50) + '...')
 
       const finalConv: Conversation = {
         ...streamingConv,
@@ -414,15 +352,8 @@ function App() {
         )
       }
 
-      console.log(
-        'Saving final conversation with',
-        finalConv.messages.length,
-        'messages'
-      )
       await saveConversationHook(finalConv)
-      console.log('Edit complete!')
     } catch (error) {
-      console.error('Error generating response:', error)
       const errorMessage =
         error instanceof Error
           ? error.message
@@ -525,7 +456,7 @@ function App() {
               ...streamingConv,
               messages: updatedMessages
             }
-            saveConversationHook(updatedConv).catch(console.error)
+            saveConversationHook(updatedConv)
           }
         )
 
@@ -540,7 +471,6 @@ function App() {
 
         await saveConversationHook(finalConv)
       } catch (error) {
-        console.error('Error generating response:', error)
         const errorMessage =
           error instanceof Error
             ? error.message

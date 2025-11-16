@@ -1,6 +1,6 @@
 /**
  * Audio Converter Utility
- * 
+ *
  * Converts WebM audio to WAV format using FFmpeg binary.
  * Uses child_process to call ffmpeg directly for better reliability.
  */
@@ -41,18 +41,20 @@ export async function convertWebMToWAV(
 ): Promise<Buffer> {
   // Convert ArrayBuffer to Buffer if needed
   const buffer =
-    inputBuffer instanceof ArrayBuffer
-      ? Buffer.from(inputBuffer)
-      : inputBuffer
+    inputBuffer instanceof ArrayBuffer ? Buffer.from(inputBuffer) : inputBuffer
 
   // Create temporary file paths
   const tempWebmPath = join(
     tmpdir(),
-    `whisper-input-${Date.now()}-${Math.random().toString(36).substr(2, 9)}.webm`
+    `whisper-input-${Date.now()}-${Math.random()
+      .toString(36)
+      .substr(2, 9)}.webm`
   )
   const tempWavPath = join(
     tmpdir(),
-    `whisper-output-${Date.now()}-${Math.random().toString(36).substr(2, 9)}.wav`
+    `whisper-output-${Date.now()}-${Math.random()
+      .toString(36)
+      .substr(2, 9)}.wav`
   )
 
   try {
@@ -85,7 +87,6 @@ export async function convertWebMToWAV(
     ]
 
     // Execute FFmpeg
-    console.log(`Converting audio: ${tempWebmPath} -> ${tempWavPath}`)
     await execFileAsync(ffmpegPath, args, {
       timeout: 30000 // 30 second timeout
     })
@@ -129,4 +130,3 @@ export async function convertWebMToWAV(
     }
   }
 }
-
