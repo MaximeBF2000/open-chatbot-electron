@@ -10,6 +10,13 @@ let SQL: any = null
  * Get the database path
  */
 function getDatabasePath(): string {
+  // The following line gets the path to the user's application data directory,
+  // which is a platform-specific folder used for storing app settings and data.
+  // For example:
+  //   - On Windows: C:\Users\<User>\AppData\Roaming\<YourApp>
+  //   - On macOS: /Users/<User>/Library/Application Support/<YourApp>
+  //   - On Linux: /home/<User>/.config/<YourApp>
+  // This ensures that the database file is stored in a location appropriate for user-specific app data.
   const userDataPath = app.getPath('userData')
   const dbDir = join(userDataPath, 'data')
 

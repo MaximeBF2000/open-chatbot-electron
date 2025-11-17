@@ -122,7 +122,7 @@ export function Message({
           const fragment = document.createDocumentFragment()
           let lastIndex = 0
 
-          matches.forEach((match, i) => {
+          matches.forEach((match) => {
             // Add text before match
             if (match.index > lastIndex) {
               fragment.appendChild(

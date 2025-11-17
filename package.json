@@ -1,5 +1,5 @@
 {
-  "name": "open-chatbot-ui",
+  "name": "open-chatbot",
   "version": "1.0.0",
   "description": "A local AI chatbot desktop application",
   "main": "dist-electron/main.js",
@@ -9,6 +9,9 @@
     "build": "npm run build:electron && npm run build:renderer",
     "build:electron": "tsc -p tsconfig.node.json && vite build --config electron/vite.main.config.ts && vite build --config electron/vite.preload.config.ts",
     "build:renderer": "tsc && vite build",
+    "build:app:macos": "npm run build && electron-builder -m",
+    "build:app:windows": "npm run build && electron-builder -w",
+    "build:app:linux": "npm run build && electron-builder -l",
     "build:app": "npm run build && electron-builder",
     "preview": "vite preview",
     "electron:dev": "npm run build:electron && concurrently \"npm run dev\" \"wait-on http://localhost:5173 && electron .\"",
