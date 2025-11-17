@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('save-conversation', conversation),
   deleteConversation: (id: string) =>
     ipcRenderer.invoke('delete-conversation', id),
+  searchConversations: (query: string) =>
+    ipcRenderer.invoke('search-conversations', query),
   // Ollama models
   getOllamaModels: () => ipcRenderer.invoke('get-ollama-models'),
   // AI service
@@ -112,6 +114,7 @@ export type ElectronAPI = {
   deleteConversation: (
     id: string
   ) => Promise<{ success: boolean; error?: string }>
+  searchConversations: (query: string) => Promise<any[]>
   getOllamaModels: () => Promise<string[]>
   generateAIResponse: (
     userMessage: string,

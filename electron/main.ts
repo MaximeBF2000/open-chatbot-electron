@@ -113,6 +113,94 @@ ipcMain.handle('get-conversations', async () => {
   }
 })
 
+// Search conversations by title or message content
+ipcMain.handle('search-conversations', async (_, query: string) => {
+  try {
+    const db = getDatabase()
+
+    // If query is empty, return all conversations (same as get-conversations)
+    if (!query || query.trim().length === 0) {
+      const stmt = db.prepare(
+        'SELECT id, title, model, created_at, updated_at FROM conversations ORDER BY updated_at DESC'
+      )
+
+      const conversations: Array<{
+        id: string
+        title: string
+        model: string | null
+        createdAt: string
+        updatedAt: string
+      }> = []
+
+      while (stmt.step()) {
+        const row = stmt.getAsObject() as {
+          id?: string
+          title?: string
+          model?: string
+          created_at?: string
+          updated_at?: string
+        }
+        conversations.push({
+          id: row.id || '',
+          title: row.title || '',
+          model: row.model || null,
+          createdAt: row.created_at || '',
+          updatedAt: row.updated_at || ''
+        })
+      }
+
+      stmt.free()
+      return conversations
+    }
+
+    const searchTerm = `%${query.trim()}%`
+
+    // Search conversations that match title OR have messages matching content
+    // Using DISTINCT to avoid duplicates when a conversation has multiple matching messages
+    const stmt = db.prepare(`
+      SELECT DISTINCT c.id, c.title, c.model, c.created_at, c.updated_at
+      FROM conversations c
+      LEFT JOIN messages m ON c.id = m.conversation_id
+      WHERE c.title LIKE ? COLLATE NOCASE
+         OR m.content LIKE ? COLLATE NOCASE
+      ORDER BY c.updated_at DESC
+    `)
+
+    stmt.bind([searchTerm, searchTerm])
+
+    const conversations: Array<{
+      id: string
+      title: string
+      model: string | null
+      createdAt: string
+      updatedAt: string
+    }> = []
+
+    while (stmt.step()) {
+      const row = stmt.getAsObject() as {
+        id?: string
+        title?: string
+        model?: string
+        created_at?: string
+        updated_at?: string
+      }
+      conversations.push({
+        id: row.id || '',
+        title: row.title || '',
+        model: row.model || null,
+        createdAt: row.created_at || '',
+        updatedAt: row.updated_at || ''
+      })
+    }
+
+    stmt.free()
+    return conversations
+  } catch (error) {
+    console.error('Error searching conversations:', error)
+    return []
+  }
+})
+
 // Get a specific conversation with messages
 ipcMain.handle('get-conversation', async (_, conversationId: string) => {
   try {
@@ -274,7 +362,13 @@ ipcMain.handle('delete-conversation', async (_, conversationId: string) => {
 // Generate AI response
 ipcMain.handle(
   'generate-ai-response',
-  async (_, userMessage: string, conversationHistory: any[], model: string, customInstructions?: string) => {
+  async (
+    _,
+    userMessage: string,
+    conversationHistory: any[],
+    model: string,
+    customInstructions?: string
+  ) => {
     try {
       const response = await generateAIResponse(
         userMessage,

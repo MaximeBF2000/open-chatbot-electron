@@ -10,6 +10,7 @@ export interface ElectronAPI {
   deleteConversation: (
     id: string
   ) => Promise<{ success: boolean; error?: string }>
+  searchConversations: (query: string) => Promise<any[]>
   // Ollama models
   getOllamaModels: () => Promise<string[]>
   // AI service
