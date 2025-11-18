@@ -5,12 +5,16 @@ interface MessageInputProps {
   onSend: (message: string) => void
   disabled?: boolean
   placeholder?: string
+  isStreaming?: boolean
+  onStop?: () => void
 }
 
 export function MessageInput({
   onSend,
   disabled = false,
-  placeholder = 'Type your message...'
+  placeholder = 'Type your message...',
+  isStreaming = false,
+  onStop
 }: MessageInputProps) {
   const [message, setMessage] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -76,28 +80,54 @@ export function MessageInput({
             />
           </div>
         </div>
-        <button
-          type="submit"
-          disabled={!message.trim() || disabled}
-          className="w-11 h-11 border-none bg-primary text-white rounded-[22px] cursor-pointer flex items-center justify-center transition-all duration-200 shrink-0 hover:bg-primary-hover hover:scale-105 active:scale-95 disabled:bg-toggle disabled:cursor-not-allowed disabled:transform-none"
-          title="Send message (Enter)"
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+        {isStreaming && onStop ? (
+          <button
+            type="button"
+            onClick={onStop}
+            className="w-11 h-11 border-none bg-[var(--danger)] text-white rounded-[22px] cursor-pointer flex items-center justify-center transition-all duration-200 shrink-0 hover:opacity-90 hover:scale-105 active:scale-95"
+            title="Stop generation"
           >
-            <path
-              d="M18 2L9 11M18 2L12 18L9 11M18 2L2 8L9 11"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect
+                x="4"
+                y="4"
+                width="12"
+                height="12"
+                rx="2"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+        ) : (
+          <button
+            type="submit"
+            disabled={!message.trim() || disabled}
+            className="w-11 h-11 border-none bg-primary text-white rounded-[22px] cursor-pointer flex items-center justify-center transition-all duration-200 shrink-0 hover:bg-primary-hover hover:scale-105 active:scale-95 disabled:bg-toggle disabled:cursor-not-allowed disabled:transform-none"
+            title="Send message (Enter)"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M18 2L9 11M18 2L12 18L9 11M18 2L2 8L9 11"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        )}
       </form>
     </div>
   )

@@ -12,6 +12,7 @@ interface ChatAreaProps {
   onRegenerateResponse: (messageId: string) => void
   isLoading?: boolean
   isStreaming?: boolean
+  onStopStream?: () => void
 }
 
 export function ChatArea({
@@ -20,7 +21,8 @@ export function ChatArea({
   onEditMessage,
   onRegenerateResponse,
   isLoading = false,
-  isStreaming = false
+  isStreaming = false,
+  onStopStream
 }: ChatAreaProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const messagesContainerRef = useRef<HTMLDivElement>(null)
@@ -320,6 +322,8 @@ export function ChatArea({
             ? 'AI is thinking...'
             : 'Type your message...'
         }
+        isStreaming={isStreaming}
+        onStop={onStopStream}
       />
     </div>
   )

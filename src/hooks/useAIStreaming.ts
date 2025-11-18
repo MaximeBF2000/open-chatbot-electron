@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { generateAIResponseStream } from '../services/aiService'
 import {
   createAssistantMessage,
@@ -30,6 +30,7 @@ interface StreamResponseParams {
 export function useAIStreaming(options: UseAIStreamingOptions = {}) {
   const [isGenerating, setIsGenerating] = useState(false)
   const [isStreaming, setIsStreaming] = useState(false)
+  const stopFunctionRef = useRef<(() => void) | null>(null)
 
   const streamResponse = useCallback(
     async ({
@@ -59,7 +60,7 @@ export function useAIStreaming(options: UseAIStreamingOptions = {}) {
 
         // Stream the response
         let fullResponse = ''
-        await generateAIResponseStream(
+        const { promise, stop } = generateAIResponseStream(
           userMessage,
           conversationHistory,
           model,
@@ -82,7 +83,13 @@ export function useAIStreaming(options: UseAIStreamingOptions = {}) {
           customInstructions || undefined
         )
 
+        // Store stop function so it can be called
+        stopFunctionRef.current = stop
+
+        const finalResponse = await promise
+
         // Get the latest conversation state and save final response
+        // (finalResponse may be partial if stream was stopped)
         const latestConv = await window.electronAPI.getConversation(
           conversation.id
         )
@@ -96,12 +103,12 @@ export function useAIStreaming(options: UseAIStreamingOptions = {}) {
           ...latestConv,
           messages: latestConv.messages.map((msg: Message) =>
             msg.id === assistantMessageId
-              ? { ...msg, content: fullResponse }
+              ? { ...msg, content: finalResponse }
               : msg
           )
         }
 
-        // Save final conversation with complete response
+        // Save final conversation with complete or partial response
         await saveConversation(finalConv)
       } catch (error) {
         const errorMessage =
@@ -134,15 +141,27 @@ export function useAIStreaming(options: UseAIStreamingOptions = {}) {
       } finally {
         setIsGenerating(false)
         setIsStreaming(false)
+        stopFunctionRef.current = null
         options.onStreamEnd?.()
       }
     },
     [options]
   )
 
+  const stopStream = useCallback(() => {
+    if (stopFunctionRef.current) {
+      stopFunctionRef.current()
+      stopFunctionRef.current = null
+      setIsGenerating(false)
+      setIsStreaming(false)
+      options.onStreamEnd?.()
+    }
+  }, [options])
+
   return {
     isGenerating,
     isStreaming,
-    streamResponse
+    streamResponse,
+    stopStream
   }
 }

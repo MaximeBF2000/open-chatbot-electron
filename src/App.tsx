@@ -34,7 +34,8 @@ function App() {
     saveConversation
   } = useConversationManager()
 
-  const { isGenerating, isStreaming, streamResponse } = useAIStreaming()
+  const { isGenerating, isStreaming, streamResponse, stopStream } =
+    useAIStreaming()
   const { toast } = useToast()
 
   const handleSendMessage = async (content: string) => {
@@ -208,6 +209,7 @@ function App() {
           onRegenerateResponse={handleRegenerateResponse}
           isLoading={isGenerating || conversationLoading}
           isStreaming={isStreaming}
+          onStopStream={stopStream}
         />
       </div>
     </div>

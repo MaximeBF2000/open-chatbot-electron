@@ -8,8 +8,15 @@ import type { Message } from '../types/ipc.js'
  * Handles all AI-related IPC requests:
  * - Generate AI response (non-streaming)
  * - Generate AI response (streaming)
+ * - Stop AI response stream
  * - Get Ollama models
  */
+
+// Track active streams with their abort controllers
+const activeStreams = new Map<
+  string,
+  { abortController: AbortController; sender: Electron.WebContents }
+>()
 
 /**
  * Generate AI response (non-streaming)
@@ -65,6 +72,10 @@ export function registerGenerateAIResponseStreamHandler(): void {
         .toString(36)
         .substr(2, 9)}`
       const sender = event.sender // Get the webContents that sent the request
+      const abortController = new AbortController()
+
+      // Register this stream
+      activeStreams.set(streamId, { abortController, sender })
 
       // Start streaming in the background
       ;(async () => {
@@ -74,15 +85,30 @@ export function registerGenerateAIResponseStreamHandler(): void {
             userMessage,
             conversationHistory,
             model,
-            customInstructions
+            customInstructions,
+            abortController.signal
           )) {
+            // Check if stream was cancelled
+            if (abortController.signal.aborted) {
+              sender.send('ai-response-cancelled', streamId)
+              activeStreams.delete(streamId)
+              return
+            }
+
             fullResponse += chunk
             // Send chunk to renderer immediately as it arrives
             sender.send('ai-response-chunk', streamId, chunk)
           }
           // Send completion signal
           sender.send('ai-response-done', streamId, fullResponse)
+          activeStreams.delete(streamId)
         } catch (error) {
+          // Don't send error if stream was cancelled
+          if (abortController.signal.aborted) {
+            activeStreams.delete(streamId)
+            return
+          }
+
           sender.send(
             'ai-response-error',
             streamId,
@@ -90,6 +116,7 @@ export function registerGenerateAIResponseStreamHandler(): void {
               ? error.message
               : 'Failed to generate response'
           )
+          activeStreams.delete(streamId)
         }
       })()
 
@@ -97,6 +124,38 @@ export function registerGenerateAIResponseStreamHandler(): void {
       return {
         success: true,
         streamId
+      }
+    }
+  )
+}
+
+/**
+ * Stop an active AI response stream
+ */
+export function registerStopAIResponseStreamHandler(): void {
+  ipcMain.handle(
+    'stop-ai-response-stream',
+    async (
+      _event,
+      streamId: string
+    ): Promise<{ success: boolean; error?: string }> => {
+      const stream = activeStreams.get(streamId)
+      if (!stream) {
+        return {
+          success: false,
+          error: 'Stream not found or already stopped'
+        }
+      }
+
+      // Abort the stream
+      stream.abortController.abort()
+      activeStreams.delete(streamId)
+
+      // Notify renderer that stream was cancelled
+      stream.sender.send('ai-response-cancelled', streamId)
+
+      return {
+        success: true
       }
     }
   )
@@ -157,5 +216,6 @@ export function registerGetOllamaModelsHandler(): void {
 export function registerAIHandlers(): void {
   registerGenerateAIResponseHandler()
   registerGenerateAIResponseStreamHandler()
+  registerStopAIResponseStreamHandler()
   registerGetOllamaModelsHandler()
 }

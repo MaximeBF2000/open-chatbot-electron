@@ -157,7 +157,8 @@ export async function* generateAIResponseStream(
   userMessage: string,
   conversationHistory: Message[],
   model: string = 'llama2',
-  customInstructions?: string
+  customInstructions?: string,
+  abortSignal?: AbortSignal
 ): AsyncGenerator<string, void, unknown> {
   try {
     console.log({ conversationHistory })
@@ -185,12 +186,22 @@ export async function* generateAIResponseStream(
     const stream = await llm.stream(allMessages)
 
     for await (const chunk of stream) {
+      // Check if stream was cancelled
+      if (abortSignal?.aborted) {
+        return
+      }
+
       const content = chunk.content as string
       if (content) {
         yield content
       }
     }
   } catch (error) {
+    // Don't throw error if stream was cancelled
+    if (abortSignal?.aborted) {
+      return
+    }
+
     if (error instanceof Error) {
       if (
         error.message.includes('fetch') ||

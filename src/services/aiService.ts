@@ -62,35 +62,70 @@ export async function generateAIResponse(
 /**
  * Generate AI response with streaming (via IPC)
  * Uses real streaming - chunks are sent as they arrive from the main process
+ * Returns a promise that resolves with the full response and a stop function
  */
-export async function generateAIResponseStream(
+export function generateAIResponseStream(
   userMessage: string,
   conversationHistory: Message[],
   model: string = 'llama2',
   onChunk?: (chunk: string) => void,
   customInstructions?: string
-): Promise<string> {
-  return new Promise((resolve, reject) => {
+): { promise: Promise<string>; stop: () => void } {
+  let stopFunction: (() => void) | null = null
+  let isStopped = false
+  let resolvePromise: ((value: string) => void) | null = null
+  let rejectPromise: ((error: Error) => void) | null = null
+
+  const promise = new Promise<string>((resolve, reject) => {
+    resolvePromise = resolve
+    rejectPromise = reject
     let fullResponse = ''
 
-    window.electronAPI.generateAIResponseStream(
+    stopFunction = window.electronAPI.generateAIResponseStream(
       userMessage,
       conversationHistory,
       model,
       customInstructions || undefined,
       // onChunk - called for each chunk as it arrives
       (chunk: string) => {
-        fullResponse += chunk
-        onChunk?.(chunk)
+        if (!isStopped) {
+          fullResponse += chunk
+          onChunk?.(chunk)
+        }
       },
       // onDone - called when streaming is complete
       (finalResponse: string) => {
-        resolve(finalResponse)
+        if (!isStopped && resolvePromise) {
+          resolvePromise(finalResponse)
+        }
       },
       // onError - called if there's an error
       (error: string) => {
-        reject(new Error(error))
+        if (!isStopped && rejectPromise) {
+          rejectPromise(new Error(error))
+        }
       }
     )
+
+    // Wrap the stop function to capture the current partial response
+    const originalStop = stopFunction
+    stopFunction = () => {
+      if (!isStopped) {
+        isStopped = true
+        originalStop()
+        // Resolve with current partial response (contains all chunks received so far)
+        if (resolvePromise) {
+          resolvePromise(fullResponse)
+        }
+      }
+    }
   })
+
+  const stop = () => {
+    if (stopFunction && !isStopped) {
+      stopFunction()
+    }
+  }
+
+  return { promise, stop }
 }

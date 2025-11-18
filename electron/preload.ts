@@ -41,6 +41,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void
   ) => {
+    let streamId: string | null = null
+    let isCancelled = false
+
     // Start the stream
     ipcRenderer
       .invoke(
@@ -57,11 +60,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
             return
           }
 
-          const streamId = result.streamId!
+          streamId = result.streamId!
 
           // Set up listeners for this stream
           const chunkHandler = (_event: any, id: string, chunk: string) => {
-            if (id === streamId) {
+            if (id === streamId && !isCancelled) {
               onChunk(chunk)
             }
           }
@@ -76,7 +79,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
               ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
               ipcRenderer.removeListener('ai-response-done', doneHandler)
               ipcRenderer.removeListener('ai-response-error', errorHandler)
-              onDone(fullResponse)
+              ipcRenderer.removeListener('ai-response-cancelled', cancelledHandler)
+              if (!isCancelled) {
+                onDone(fullResponse)
+              }
             }
           }
 
@@ -86,7 +92,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
               ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
               ipcRenderer.removeListener('ai-response-done', doneHandler)
               ipcRenderer.removeListener('ai-response-error', errorHandler)
-              onError(error)
+              ipcRenderer.removeListener('ai-response-cancelled', cancelledHandler)
+              if (!isCancelled) {
+                onError(error)
+              }
+            }
+          }
+
+          const cancelledHandler = (_event: any, id: string) => {
+            if (id === streamId) {
+              // Clean up listeners
+              ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
+              ipcRenderer.removeListener('ai-response-done', doneHandler)
+              ipcRenderer.removeListener('ai-response-error', errorHandler)
+              ipcRenderer.removeListener('ai-response-cancelled', cancelledHandler)
             }
           }
 
@@ -94,6 +113,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
           ipcRenderer.on('ai-response-chunk', chunkHandler)
           ipcRenderer.on('ai-response-done', doneHandler)
           ipcRenderer.on('ai-response-error', errorHandler)
+          ipcRenderer.on('ai-response-cancelled', cancelledHandler)
         }
       )
       .catch(error => {
@@ -101,7 +121,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
           error instanceof Error ? error.message : 'Failed to start stream'
         )
       })
-  }
+
+    // Return stop function
+    return () => {
+      if (streamId && !isCancelled) {
+        isCancelled = true
+        ipcRenderer.invoke('stop-ai-response-stream', streamId).catch(() => {
+          // Ignore errors when stopping
+        })
+      }
+    }
+  },
+  // Stop AI response stream
+  stopAIResponseStream: (streamId: string) =>
+    ipcRenderer.invoke('stop-ai-response-stream', streamId)
 })
 
 // Type definitions for TypeScript
@@ -130,7 +163,10 @@ export type ElectronAPI = {
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void
-  ) => void
+  ) => () => void
+  stopAIResponseStream: (
+    streamId: string
+  ) => Promise<{ success: boolean; error?: string }>
   transcribeAudio: (
     audioBuffer: ArrayBuffer
   ) => Promise<{
