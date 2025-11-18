@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react'
-import { Pencil, RotateCw } from 'lucide-react'
+import { Pencil, RotateCw, Check, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import type { Components } from 'react-markdown'
 import type { Message as MessageType } from '../types'
@@ -35,7 +35,9 @@ export function Message({
   const contentRef = useRef<HTMLDivElement>(null)
 
   // Count matches in this message
-  const matchCount = searchQuery ? countMatches(message.content, searchQuery) : 0
+  const matchCount = searchQuery
+    ? countMatches(message.content, searchQuery)
+    : 0
 
   // Notify parent of match count
   useEffect(() => {
@@ -122,7 +124,7 @@ export function Message({
           const fragment = document.createDocumentFragment()
           let lastIndex = 0
 
-          matches.forEach((match) => {
+          matches.forEach(match => {
             // Add text before match
             if (match.index > lastIndex) {
               fragment.appendChild(
@@ -134,8 +136,7 @@ export function Message({
             const mark = document.createElement('mark')
             mark.className = 'search-match'
             const isActive =
-              activeMatchIndex !== null &&
-              globalMatchIndex === activeMatchIndex
+              activeMatchIndex !== null && globalMatchIndex === activeMatchIndex
             if (isActive) {
               mark.classList.add('search-match-active')
             }
@@ -308,16 +309,20 @@ export function Message({
         <div
           className={`inline-flex flex-col w-full relative wrap-break-words ${
             isUser
-              ? 'bg-linear-to-br from-primary to-primary-hover text-white rounded-[18px_18px_4px_18px] px-3.5 py-2.5 shadow-sm dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)]'
+              ? 'bg-linear-to-br from-primary to-primary-hover text-white rounded-[18px_18px_4px_18px] px-3.5 py-2.5 shadow-sm dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)] overflow-hidden'
               : 'bg-transparent text-text rounded-none p-0 shadow-none w-full'
           }`}
         >
           {isEditing && isUser ? (
-            <div className="flex flex-col gap-2 w-full">
+            <div className="flex flex-col w-full">
               <textarea
                 value={editContent}
                 onChange={e => setEditContent(e.target.value)}
-                className="w-full min-h-[100px] px-3 py-3 border border-border rounded-xl text-[15px] resize-y outline-none bg-bg text-text focus:border-primary focus:shadow-[0_0_0_3px_rgba(0,122,255,0.1)] dark:focus:shadow-[0_0_0_3px_rgba(10,132,255,0.2)]"
+                className="message-edit-textarea w-full min-h-[44px] max-h-[200px] text-[15px] resize-none outline-none bg-transparent text-white placeholder:text-white/70 leading-normal wrap-break-words selection:bg-white selection:text-black"
+                style={{
+                  color: '#ffffff',
+                  caretColor: '#ffffff'
+                }}
                 autoFocus
                 onKeyDown={e => {
                   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -327,18 +332,22 @@ export function Message({
                   }
                 }}
               />
-              <div className="flex gap-2 justify-end">
-                <button
-                  onClick={handleEdit}
-                  className="px-4 py-1.5 border-none rounded-lg text-[13px] font-medium cursor-pointer transition-all duration-150 bg-primary text-white hover:bg-primary-hover"
-                >
-                  Save
-                </button>
+              <div className="flex gap-1.5 justify-end items-center pt-1">
                 <button
                   onClick={handleCancel}
-                  className="px-4 py-1.5 border-none rounded-lg text-[13px] font-medium cursor-pointer transition-all duration-150 bg-border text-text hover:bg-hover"
+                  className="p-1.5 border-none rounded-md cursor-pointer transition-all duration-150 flex items-center justify-center opacity-80 text-white hover:bg-white/20 hover:opacity-100 active:scale-95"
+                  title="Cancel (Esc)"
+                  aria-label="Cancel editing"
                 >
-                  Cancel
+                  <X size={16} className="text-current" />
+                </button>
+                <button
+                  onClick={handleEdit}
+                  className="p-1.5 border-none rounded-md cursor-pointer transition-all duration-150 flex items-center justify-center opacity-80 text-white hover:bg-white/20 hover:opacity-100 active:scale-95"
+                  title="Save (Cmd/Ctrl+Enter)"
+                  aria-label="Save changes"
+                >
+                  <Check size={16} className="text-current" />
                 </button>
               </div>
             </div>
