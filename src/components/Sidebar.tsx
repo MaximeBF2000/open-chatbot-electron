@@ -114,6 +114,15 @@ export function Sidebar({
     setRenameValue(conv.title)
   }
 
+  const handleDoubleClick = (conv: ConversationSummary) => {
+    // Only allow double-click rename if not already in rename or delete mode
+    if (!renamingId && !deleteConfirmId) {
+      setOpenMenuId(null)
+      setRenamingId(conv.id)
+      setRenameValue(conv.title)
+    }
+  }
+
   const handleRenameCancel = () => {
     setRenamingId(null)
     setRenameValue('')
@@ -222,6 +231,7 @@ export function Sidebar({
                   onSelectConversation(conv.id)
                 }
               }}
+              onDoubleClick={() => handleDoubleClick(conv)}
             >
               {renamingId === conv.id ? (
                 <div className="flex-1 flex items-center gap-2 min-w-0">
