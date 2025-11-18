@@ -48,12 +48,45 @@ export function useConversations() {
     [loadConversations]
   )
 
+  const renameConversation = useCallback(
+    async (id: string, newTitle: string) => {
+      try {
+        // Get the full conversation
+        const conversation = await window.electronAPI.getConversation(id)
+        if (!conversation) {
+          throw new Error('Conversation not found')
+        }
+
+        // Update the title
+        const updatedConversation: Conversation = {
+          ...conversation,
+          title: newTitle.trim() || conversation.title,
+          updatedAt: new Date().toISOString()
+        }
+
+        // Save the updated conversation
+        const result = await window.electronAPI.saveConversation(updatedConversation)
+        if (!result.success) {
+          throw new Error(result.error || 'Failed to rename conversation')
+        }
+
+        // Refresh the conversations list
+        await loadConversations()
+      } catch (err) {
+        console.error('Error renaming conversation:', err)
+        throw err
+      }
+    },
+    [loadConversations]
+  )
+
   return {
     conversations,
     loading,
     error,
     createConversation,
     deleteConversation,
+    renameConversation,
     refreshConversations: loadConversations
   }
 }

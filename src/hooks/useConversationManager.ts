@@ -22,7 +22,8 @@ export function useConversationManager() {
     conversations,
     loading: conversationsLoading,
     createConversation: createConversationHook,
-    deleteConversation: deleteConversationHook
+    deleteConversation: deleteConversationHook,
+    renameConversation: renameConversationHook
   } = useConversations()
 
   const {
@@ -102,6 +103,20 @@ export function useConversationManager() {
   )
 
   /**
+   * Rename a conversation
+   */
+  const renameConversation = useCallback(
+    async (id: string, newTitle: string) => {
+      await renameConversationHook(id, newTitle)
+      // If this is the current conversation, refresh it to get updated title
+      if (currentConversationId === id) {
+        await refreshConversation()
+      }
+    },
+    [currentConversationId, renameConversationHook, refreshConversation]
+  )
+
+  /**
    * Select a model and update the current conversation if it exists
    */
   const selectModel = useCallback(
@@ -152,6 +167,7 @@ export function useConversationManager() {
     createConversation,
     selectConversation,
     deleteConversation,
+    renameConversation,
     selectModel,
     ensureConversation,
     saveConversation: saveConversationHook,

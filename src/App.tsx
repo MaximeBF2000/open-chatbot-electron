@@ -29,6 +29,7 @@ function App() {
     createConversation,
     selectConversation,
     deleteConversation,
+    renameConversation,
     selectModel,
     ensureConversation,
     saveConversation
@@ -192,6 +193,7 @@ function App() {
         onSelectConversation={selectConversation}
         onNewConversation={handleNewConversation}
         onDeleteConversation={deleteConversation}
+        onRenameConversation={renameConversation}
         loading={conversationsLoading}
       />
       <div className="flex-1 flex flex-col overflow-hidden">

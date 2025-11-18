@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { Search, X } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { Search, X, MoreVertical, Edit2, Trash2, Check } from 'lucide-react'
 import type { ConversationSummary } from '../types'
 import { SettingsMenu } from './SettingsMenu'
 
@@ -9,6 +9,7 @@ interface SidebarProps {
   onSelectConversation: (id: string) => void
   onNewConversation: () => void
   onDeleteConversation: (id: string) => void
+  onRenameConversation: (id: string, newTitle: string) => Promise<void>
   loading?: boolean
 }
 
@@ -18,11 +19,18 @@ export function Sidebar({
   onSelectConversation,
   onNewConversation,
   onDeleteConversation,
+  onRenameConversation,
   loading = false
 }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [filteredConversations, setFilteredConversations] = useState<ConversationSummary[]>(conversations)
   const [searchLoading, setSearchLoading] = useState(false)
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
+  const menuRefs = useRef<Map<string, HTMLDivElement>>(new Map())
+  const renameInputRef = useRef<HTMLInputElement>(null)
 
   // Update filtered conversations when conversations change (if not searching)
   useEffect(() => {
@@ -62,6 +70,79 @@ export function Sidebar({
 
   const handleClearSearch = () => {
     setSearchQuery('')
+  }
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (openMenuId) {
+        const menuElement = menuRefs.current.get(openMenuId)
+        if (menuElement && !menuElement.contains(event.target as Node)) {
+          setOpenMenuId(null)
+        }
+      }
+    }
+
+    if (openMenuId) {
+      document.addEventListener('mousedown', handleClickOutside)
+      return () => document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [openMenuId])
+
+  // Focus rename input when entering rename mode
+  useEffect(() => {
+    if (renamingId && renameInputRef.current) {
+      renameInputRef.current.focus()
+      renameInputRef.current.select()
+    }
+  }, [renamingId])
+
+  const handleMenuToggle = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation()
+    setOpenMenuId(openMenuId === id ? null : id)
+    setDeleteConfirmId(null)
+  }
+
+  const handleRenameClick = (e: React.MouseEvent, conv: ConversationSummary) => {
+    e.stopPropagation()
+    setOpenMenuId(null)
+    setRenamingId(conv.id)
+    setRenameValue(conv.title)
+  }
+
+  const handleRenameCancel = () => {
+    setRenamingId(null)
+    setRenameValue('')
+  }
+
+  const handleRenameConfirm = async (id: string) => {
+    if (renameValue.trim()) {
+      try {
+        await onRenameConversation(id, renameValue.trim())
+        setRenamingId(null)
+        setRenameValue('')
+      } catch (error) {
+        console.error('Failed to rename conversation:', error)
+        // Keep rename mode open on error so user can retry
+      }
+    } else {
+      handleRenameCancel()
+    }
+  }
+
+  const handleDeleteClick = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation()
+    setOpenMenuId(null)
+    setDeleteConfirmId(id)
+  }
+
+  const handleDeleteConfirm = async (id: string) => {
+    await onDeleteConversation(id)
+    setDeleteConfirmId(null)
+  }
+
+  const handleDeleteCancel = () => {
+    setDeleteConfirmId(null)
   }
 
   return (
@@ -132,25 +213,119 @@ export function Sidebar({
                   ? 'bg-active'
                   : 'hover:bg-hover'
               }`}
-              onClick={() => onSelectConversation(conv.id)}
+              onClick={() => {
+                if (!renamingId && !deleteConfirmId) {
+                  onSelectConversation(conv.id)
+                }
+              }}
             >
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-text overflow-hidden text-ellipsis whitespace-nowrap">
-                  {conv.title}
+              {renamingId === conv.id ? (
+                <div className="flex-1 flex items-center gap-2 min-w-0">
+                  <input
+                    ref={renameInputRef}
+                    type="text"
+                    value={renameValue}
+                    onChange={e => setRenameValue(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        handleRenameConfirm(conv.id)
+                      } else if (e.key === 'Escape') {
+                        handleRenameCancel()
+                      }
+                    }}
+                    className="flex-1 px-2 py-1 text-sm font-medium text-text bg-bg border border-border rounded outline-none focus:ring-2 focus:ring-primary focus:border-transparent min-w-0"
+                    onClick={e => e.stopPropagation()}
+                  />
+                  <button
+                    onClick={e => {
+                      e.stopPropagation()
+                      handleRenameConfirm(conv.id)
+                    }}
+                    className="p-1.5 border-none bg-transparent text-primary cursor-pointer flex items-center justify-center rounded transition-all duration-150 shrink-0 hover:bg-primary/10 active:scale-95"
+                    title="Confirm rename"
+                  >
+                    <Check size={16} className="text-current" />
+                  </button>
+                  <button
+                    onClick={e => {
+                      e.stopPropagation()
+                      handleRenameCancel()
+                    }}
+                    className="p-1.5 border-none bg-transparent text-text-secondary cursor-pointer flex items-center justify-center rounded transition-all duration-150 shrink-0 hover:bg-hover active:scale-95"
+                    title="Cancel rename"
+                  >
+                    <X size={16} className="text-current" />
+                  </button>
                 </div>
-              </div>
-              <button
-                className="opacity-0 w-6 h-6 border-none bg-transparent text-text-secondary text-xl cursor-pointer flex items-center justify-center rounded transition-all duration-150 shrink-0 hover:bg-danger hover:text-white group-hover:opacity-100"
-                onClick={e => {
-                  e.stopPropagation()
-                  if (window.confirm('Delete this conversation?')) {
-                    onDeleteConversation(conv.id)
-                  }
-                }}
-                title="Delete conversation"
-              >
-                ×
-              </button>
+              ) : deleteConfirmId === conv.id ? (
+                <div className="flex-1 flex items-center gap-2 min-w-0">
+                  <div className="flex-1 text-sm font-medium text-text overflow-hidden text-ellipsis whitespace-nowrap">
+                    Delete this chat?
+                  </div>
+                  <button
+                    onClick={e => {
+                      e.stopPropagation()
+                      handleDeleteConfirm(conv.id)
+                    }}
+                    className="px-2.5 py-1 text-xs font-medium text-white bg-danger border-none rounded cursor-pointer transition-all duration-150 shrink-0 hover:bg-danger/90 active:scale-95"
+                  >
+                    Delete
+                  </button>
+                  <button
+                    onClick={e => {
+                      e.stopPropagation()
+                      handleDeleteCancel()
+                    }}
+                    className="px-2.5 py-1 text-xs font-medium text-text border border-border rounded cursor-pointer transition-all duration-150 shrink-0 hover:bg-hover active:scale-95"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-text overflow-hidden text-ellipsis whitespace-nowrap">
+                      {conv.title}
+                    </div>
+                  </div>
+                  <div
+                    className="relative shrink-0"
+                    ref={el => {
+                      if (el) {
+                        menuRefs.current.set(conv.id, el)
+                      } else {
+                        menuRefs.current.delete(conv.id)
+                      }
+                    }}
+                  >
+                    <button
+                      className="opacity-0 w-6 h-6 border-none bg-transparent text-text-secondary cursor-pointer flex items-center justify-center rounded transition-all duration-150 group-hover:opacity-100 hover:bg-hover"
+                      onClick={e => handleMenuToggle(e, conv.id)}
+                      title="More options"
+                    >
+                      <MoreVertical size={16} className="text-current" />
+                    </button>
+                    {openMenuId === conv.id && (
+                      <div className="absolute right-0 top-8 z-50 bg-bg border border-border rounded-lg shadow-lg py-1 min-w-[160px]">
+                        <button
+                          onClick={e => handleRenameClick(e, conv)}
+                          className="w-full px-3 py-2 text-left text-sm text-text hover:bg-hover flex items-center gap-2 transition-colors duration-150"
+                        >
+                          <Edit2 size={14} className="text-text-secondary" />
+                          <span>Rename chat</span>
+                        </button>
+                        <button
+                          onClick={e => handleDeleteClick(e, conv.id)}
+                          className="w-full px-3 py-2 text-left text-sm text-danger hover:bg-hover flex items-center gap-2 transition-colors duration-150"
+                        >
+                          <Trash2 size={14} className="text-current" />
+                          <span>Delete chat</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           ))
         )}
