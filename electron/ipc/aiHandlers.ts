@@ -1,0 +1,161 @@
+import { ipcMain } from 'electron'
+import { generateAIResponse, generateAIResponseStream } from '../aiService.js'
+import type { Message } from '../types/ipc.js'
+
+/**
+ * AI IPC Handlers
+ *
+ * Handles all AI-related IPC requests:
+ * - Generate AI response (non-streaming)
+ * - Generate AI response (streaming)
+ * - Get Ollama models
+ */
+
+/**
+ * Generate AI response (non-streaming)
+ */
+export function registerGenerateAIResponseHandler(): void {
+  ipcMain.handle(
+    'generate-ai-response',
+    async (
+      _event,
+      userMessage: string,
+      conversationHistory: Message[],
+      model: string,
+      customInstructions?: string
+    ): Promise<{ success: boolean; response?: string; error?: string }> => {
+      try {
+        const response = await generateAIResponse(
+          userMessage,
+          conversationHistory,
+          model,
+          customInstructions
+        )
+        return {
+          success: true,
+          response
+        }
+      } catch (error) {
+        return {
+          success: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : 'Failed to generate response'
+        }
+      }
+    }
+  )
+}
+
+/**
+ * Generate AI response with streaming
+ */
+export function registerGenerateAIResponseStreamHandler(): void {
+  ipcMain.handle(
+    'generate-ai-response-stream',
+    async (
+      event,
+      userMessage: string,
+      conversationHistory: Message[],
+      model: string,
+      customInstructions?: string
+    ): Promise<{ success: boolean; streamId?: string; error?: string }> => {
+      const streamId = `${Date.now()}-${Math.random()
+        .toString(36)
+        .substr(2, 9)}`
+      const sender = event.sender // Get the webContents that sent the request
+
+      // Start streaming in the background
+      ;(async () => {
+        try {
+          let fullResponse = ''
+          for await (const chunk of generateAIResponseStream(
+            userMessage,
+            conversationHistory,
+            model,
+            customInstructions
+          )) {
+            fullResponse += chunk
+            // Send chunk to renderer immediately as it arrives
+            sender.send('ai-response-chunk', streamId, chunk)
+          }
+          // Send completion signal
+          sender.send('ai-response-done', streamId, fullResponse)
+        } catch (error) {
+          sender.send(
+            'ai-response-error',
+            streamId,
+            error instanceof Error
+              ? error.message
+              : 'Failed to generate response'
+          )
+        }
+      })()
+
+      // Return immediately with stream ID (streaming happens in background)
+      return {
+        success: true,
+        streamId
+      }
+    }
+  )
+}
+
+/**
+ * Get Ollama models (proxy from renderer to avoid CORS)
+ */
+export function registerGetOllamaModelsHandler(): void {
+  ipcMain.handle('get-ollama-models', async (): Promise<string[]> => {
+    try {
+      // Use 127.0.0.1 instead of localhost to avoid IPv6 issues
+      const ollamaUrl = 'http://127.0.0.1:11434/api/tags'
+      const response = await fetch(ollamaUrl, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+
+      if (!response.ok) {
+        throw new Error(
+          `Ollama API error: ${response.status} ${response.statusText}`
+        )
+      }
+
+      const data = await response.json()
+
+      if (!data || !data.models || !Array.isArray(data.models)) {
+        return []
+      }
+
+      const models = data.models
+        .map((model: unknown) => {
+          // Handle both {name: "model"} and "model" formats
+          if (typeof model === 'string') {
+            return model
+          }
+          if (typeof model === 'object' && model !== null) {
+            const modelObj = model as { name?: string; model?: string }
+            return modelObj.name || modelObj.model || ''
+          }
+          return ''
+        })
+        .filter((name: string) => name.length > 0)
+
+      return models
+    } catch (error) {
+      console.error('Error getting Ollama models:', error)
+      return []
+    }
+  })
+}
+
+/**
+ * Register all AI handlers
+ */
+export function registerAIHandlers(): void {
+  registerGenerateAIResponseHandler()
+  registerGenerateAIResponseStreamHandler()
+  registerGetOllamaModelsHandler()
+}
