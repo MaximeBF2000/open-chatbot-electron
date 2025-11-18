@@ -59,7 +59,7 @@ export function MessageInput({
     <div className="px-6 py-4 bg-bg border-t border-border">
       <form
         onSubmit={handleSubmit}
-        className="flex gap-3 items-end max-w-[900px] mx-auto"
+        className="flex gap-3 items-start max-w-[900px] mx-auto"
       >
         <div className="flex-1 relative">
           <textarea
@@ -72,8 +72,8 @@ export function MessageInput({
             className="w-full min-h-[44px] max-h-[200px] px-4 py-3 pr-12 border border-border rounded-[20px] text-[15px] resize-none outline-none transition-all duration-200 leading-normal bg-bg text-text focus:border-primary focus:shadow-[0_0_0_3px_rgba(0,122,255,0.1)] dark:focus:shadow-[0_0_0_3px_rgba(10,132,255,0.2)] disabled:bg-bg-secondary disabled:cursor-not-allowed"
             rows={1}
           />
-          {/* Voice input button positioned at top-right of textarea */}
-          <div className="absolute top-2 right-2">
+          {/* Voice input button positioned at top-right of textarea, stays on first line */}
+          <div className="absolute top-3 right-3">
             <VoiceInputButton
               onTranscriptionComplete={handleTranscriptionComplete}
               disabled={disabled}
@@ -84,7 +84,7 @@ export function MessageInput({
           <button
             type="button"
             onClick={onStop}
-            className="w-11 h-11 border-none bg-[var(--danger)] text-white rounded-[22px] cursor-pointer flex items-center justify-center transition-all duration-200 shrink-0 hover:opacity-90 hover:scale-105 active:scale-95"
+            className="w-11 h-11 border-none bg-toggle text-text-secondary rounded-[22px] cursor-pointer flex items-center justify-center transition-all duration-200 shrink-0 hover:bg-toggle-hover hover:scale-105 active:scale-95"
             title="Stop generation"
           >
             <svg

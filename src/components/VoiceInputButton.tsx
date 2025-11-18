@@ -95,14 +95,14 @@ export function VoiceInputButton({
       onClick={handleClick}
       disabled={isButtonDisabled}
       className={`
-        w-9 h-9 rounded-full flex items-center justify-center
+        pt-0.5 flex items-center justify-center
         transition-all duration-200 shrink-0
         ${
           state === 'recording'
-            ? 'bg-red-500 text-white hover:bg-red-600 active:scale-95'
+            ? 'text-white active:scale-95'
             : state === 'loading'
-            ? 'bg-toggle text-text-secondary cursor-not-allowed'
-            : 'bg-bg-secondary text-text hover:bg-bg-tertiary active:scale-95'
+            ? 'text-text-secondary cursor-not-allowed'
+            : 'text-text hover:bg-bg-tertiary active:scale-95'
         }
         ${isButtonDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
       `}
