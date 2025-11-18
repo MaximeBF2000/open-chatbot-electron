@@ -23,7 +23,8 @@ export function Sidebar({
   loading = false
 }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState('')
-  const [filteredConversations, setFilteredConversations] = useState<ConversationSummary[]>(conversations)
+  const [filteredConversations, setFilteredConversations] =
+    useState<ConversationSummary[]>(conversations)
   const [searchLoading, setSearchLoading] = useState(false)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -43,7 +44,7 @@ export function Sidebar({
   useEffect(() => {
     const searchConversations = async () => {
       const query = searchQuery.trim()
-      
+
       if (!query) {
         // If no query, show all conversations (handled by first useEffect, but set here too for consistency)
         setFilteredConversations(conversations)
@@ -103,7 +104,10 @@ export function Sidebar({
     setDeleteConfirmId(null)
   }
 
-  const handleRenameClick = (e: React.MouseEvent, conv: ConversationSummary) => {
+  const handleRenameClick = (
+    e: React.MouseEvent,
+    conv: ConversationSummary
+  ) => {
     e.stopPropagation()
     setOpenMenuId(null)
     setRenamingId(conv.id)
@@ -155,7 +159,7 @@ export function Sidebar({
           <span className="text-lg font-light">+</span>
           New Chat
         </button>
-        
+
         {/* Search input */}
         <div className="relative">
           <Search
@@ -306,17 +310,17 @@ export function Sidebar({
                       <MoreVertical size={16} className="text-current" />
                     </button>
                     {openMenuId === conv.id && (
-                      <div className="absolute right-0 top-8 z-50 bg-bg border border-border rounded-lg shadow-lg py-1 min-w-[160px]">
+                      <div className="absolute right-0 top-8 z-50 bg-bg border border-border rounded-lg shadow-lg min-w-[160px]">
                         <button
                           onClick={e => handleRenameClick(e, conv)}
-                          className="w-full px-3 py-2 text-left text-sm text-text hover:bg-hover flex items-center gap-2 transition-colors duration-150"
+                          className="cursor-pointer w-full px-3 py-2 text-left text-sm text-text hover:bg-hover flex items-center gap-2 transition-colors duration-150"
                         >
                           <Edit2 size={14} className="text-text-secondary" />
                           <span>Rename chat</span>
                         </button>
                         <button
                           onClick={e => handleDeleteClick(e, conv.id)}
-                          className="w-full px-3 py-2 text-left text-sm text-danger hover:bg-hover flex items-center gap-2 transition-colors duration-150"
+                          className="cursor-pointer w-full px-3 py-2 text-left text-sm text-danger hover:bg-hover flex items-center gap-2 transition-colors duration-150"
                         >
                           <Trash2 size={14} className="text-current" />
                           <span>Delete chat</span>

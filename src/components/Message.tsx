@@ -375,37 +375,6 @@ export function Message({
                   </div>
                 )}
               </div>
-              {isStreaming && (
-                <div className="flex gap-1 mt-2 items-center">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      isUser ? 'bg-white/80' : 'bg-text-secondary'
-                    }`}
-                    style={{
-                      animationDelay: '0s',
-                      animation: 'pulse 1.4s ease-in-out infinite'
-                    }}
-                  ></span>
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      isUser ? 'bg-white/80' : 'bg-text-secondary'
-                    }`}
-                    style={{
-                      animationDelay: '0.2s',
-                      animation: 'pulse 1.4s ease-in-out infinite'
-                    }}
-                  ></span>
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      isUser ? 'bg-white/80' : 'bg-text-secondary'
-                    }`}
-                    style={{
-                      animationDelay: '0.4s',
-                      animation: 'pulse 1.4s ease-in-out infinite'
-                    }}
-                  ></span>
-                </div>
-              )}
             </div>
           )}
         </div>
