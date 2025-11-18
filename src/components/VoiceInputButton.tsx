@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Mic, Square, Loader2 } from 'lucide-react'
 import { AudioRecorder } from '../services/audioRecorder'
+import { useToast } from '../contexts/ToastContext'
 
 export type VoiceInputState = 'idle' | 'recording' | 'loading'
 
@@ -15,6 +16,7 @@ export function VoiceInputButton({
 }: VoiceInputButtonProps) {
   const [state, setState] = useState<VoiceInputState>('idle')
   const recorderRef = useRef<AudioRecorder | null>(null)
+  const { toast } = useToast()
 
   // Initialize recorder on mount
   useEffect(() => {
@@ -36,7 +38,7 @@ export function VoiceInputButton({
         await recorder.startRecording()
         setState('recording')
       } catch (error) {
-        alert(
+        toast.error(
           error instanceof Error
             ? error.message
             : 'Failed to start recording. Please check microphone permissions.'
@@ -60,7 +62,7 @@ export function VoiceInputButton({
           throw new Error(transcriptionResult.error || 'Transcription failed')
         }
       } catch (error) {
-        alert(
+        toast.error(
           error instanceof Error
             ? error.message
             : 'Failed to transcribe audio. Please try again.'

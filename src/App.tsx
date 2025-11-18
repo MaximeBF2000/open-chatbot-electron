@@ -1,6 +1,7 @@
 import { useLocalStorageState } from './hooks/useLocalStorageState'
 import { useConversationManager } from './hooks/useConversationManager'
 import { useAIStreaming } from './hooks/useAIStreaming'
+import { useToast } from './contexts/ToastContext'
 import {
   createUserMessage,
   getLastUserMessage,
@@ -34,10 +35,11 @@ function App() {
   } = useConversationManager()
 
   const { isGenerating, isStreaming, streamResponse } = useAIStreaming()
+  const { toast } = useToast()
 
   const handleSendMessage = async (content: string) => {
     if (!selectedModel) {
-      alert('Please select a model first')
+      toast.error('Please select a model first')
       return
     }
 
@@ -46,7 +48,7 @@ function App() {
     try {
       currentConv = await ensureConversation()
     } catch (error) {
-      alert('Failed to load conversation. Please try again.')
+      toast.error('Failed to load conversation. Please try again.')
       return
     }
 
@@ -81,7 +83,7 @@ function App() {
 
   const handleEditMessage = async (messageId: string, newContent: string) => {
     if (!selectedModel) {
-      alert('Please select a model first')
+      toast.error('Please select a model first')
       return
     }
 
@@ -130,7 +132,7 @@ function App() {
 
   const handleRegenerateResponse = async (messageId: string) => {
     if (!selectedModel) {
-      alert('Please select a model first')
+      toast.error('Please select a model first')
       return
     }
 

@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ThemeProvider } from './contexts/ThemeContext'
+import { ToastProvider } from './contexts/ToastContext'
 
 // Error boundary for catching initialization errors
 try {
@@ -14,9 +15,11 @@ try {
       ReactDOM.createRoot(rootElement).render(
         <React.StrictMode>
           <ThemeProvider>
-            <ErrorBoundary>
-              <App />
-            </ErrorBoundary>
+            <ToastProvider>
+              <ErrorBoundary>
+                <App />
+              </ErrorBoundary>
+            </ToastProvider>
           </ThemeProvider>
         </React.StrictMode>
       )

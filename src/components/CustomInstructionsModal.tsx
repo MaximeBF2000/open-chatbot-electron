@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useLocalStorageState } from '../hooks/useLocalStorageState'
+import { useToast } from '../contexts/ToastContext'
 
 interface CustomInstructionsModalProps {
   onClose: () => void
@@ -12,6 +13,7 @@ export function CustomInstructionsModal({
     useLocalStorageState<string>('openchatbot:customInstructions', '')
   const [localValue, setLocalValue] = useState(customInstructions)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const { toast } = useToast()
 
   useEffect(() => {
     // Focus textarea when modal opens
@@ -22,6 +24,7 @@ export function CustomInstructionsModal({
 
   const handleSave = () => {
     setCustomInstructions(localValue)
+    toast.success('Custom instructions saved successfully')
     onClose()
   }
 
