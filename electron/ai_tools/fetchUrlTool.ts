@@ -35,8 +35,6 @@ export const fetchUrlTool = new DynamicStructuredTool({
       // remove all html comments
       body = body.replace(/<!--[\s\S]*?-->/g, '')
 
-      body = $('body').text()
-
       const turndownService = new TurndownService()
       const markdown = turndownService.turndown(body)
 

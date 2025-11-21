@@ -9,6 +9,7 @@ import { createAgent } from 'langchain'
 import { DynamicStructuredTool } from '@langchain/core/tools'
 import { z } from 'zod'
 import { fetchUrlTool } from './ai_tools/fetchUrlTool'
+import { websearchTool } from './ai_tools/websearchTool'
 
 /**
  * AI Service - LangChain 1.0 Integration with Ollama
@@ -45,38 +46,6 @@ export type StreamingEvent =
   | { type: 'tool_call'; event: ToolCallEvent }
 
 /**
- * Web Search Tool (Mock for now)
- */
-function createWebSearchTool() {
-  return new DynamicStructuredTool({
-    name: 'web_search',
-    description:
-      'Search the web for current information. Use this when you need to find recent information, facts, or data that might not be in your training data.',
-    schema: z.object({
-      query: z.string().describe('The search query to look up on the web')
-    }),
-    func: async ({ query }) => {
-      // Mock implementation - simulate a delay
-      await new Promise(resolve => setTimeout(resolve, 2000))
-
-      // Return mock search results
-      return `Search results for "${query}":
-1. Example Result 1 - Information about ${query}
-   URL: https://example.com/result1
-   Snippet: This is a mock search result providing information about ${query}.
-
-2. Example Result 2 - More details on ${query}
-   URL: https://example.com/result2
-   Snippet: Additional mock content related to ${query} with relevant details.
-
-3. Example Result 3 - ${query} overview
-   URL: https://example.com/result3
-   Snippet: A comprehensive overview of ${query} with key points and information.`
-    }
-  })
-}
-
-/**
  * Convert application messages to LangChain messages
  */
 function convertMessagesToLangChain(
@@ -101,8 +70,6 @@ function createLangChainAgent(model: string, customInstructions?: string) {
     temperature: 0.7
   })
 
-  const webSearchTool = createWebSearchTool()
-
   // Build system prompt with custom instructions
   // Make it very explicit about using tools for web searches
   let systemPrompt = `You are a helpful AI assistant with access to tools.
@@ -121,7 +88,7 @@ Always use tools when they would help provide better, more accurate information 
 
   const agent = createAgent({
     model: llm,
-    tools: [webSearchTool, fetchUrlTool],
+    tools: [websearchTool, fetchUrlTool],
     systemPrompt
   })
 
