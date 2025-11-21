@@ -2,6 +2,8 @@
 
 A beautiful, local-first AI chatbot desktop application built with Electron, React, and TypeScript.
 
+![Open Chatbot UI](./public/assets/open-chatbot.png)
+
 ## Features
 
 - 💬 **Conversations**: Create and manage multiple chat conversations
@@ -11,6 +13,7 @@ A beautiful, local-first AI chatbot desktop application built with Electron, Rea
 - 🎨 **Modern UI**: Clean, Apple-inspired design for a premium experience
 - 🔒 **Privacy First**: Everything runs locally, no account required
 - 🤖 **AI Integration**: Configurable for local AI models (Ollama, LM Studio, etc.)
+- 📝 **Custom Instructions**: Custom instructions to personalize the AI assistant to each user
 - 🔍 **Web Search**: Real web search powered by SearXNG (privacy-respecting metasearch engine)
 
 ## Tech Stack
@@ -111,17 +114,13 @@ The app includes real web search functionality powered by SearXNG, a privacy-res
 
 1. **Prerequisites**: Install [Docker](https://www.docker.com/get-started)
 
-2. **Initial Setup** (first time only):
-   ```bash
-   npm run searxng:setup
-   ```
+2. **Start SearXNG**:
 
-3. **Start SearXNG**:
    ```bash
    npm run searxng:start
    ```
 
-4. **Verify it's running**:
+3. **Verify it's running**:
    - Open http://localhost:8888 in your browser
    - Or check status: `npm run searxng:status`
 
