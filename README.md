@@ -11,6 +11,7 @@ A beautiful, local-first AI chatbot desktop application built with Electron, Rea
 - 🎨 **Modern UI**: Clean, Apple-inspired design for a premium experience
 - 🔒 **Privacy First**: Everything runs locally, no account required
 - 🤖 **AI Integration**: Configurable for local AI models (Ollama, LM Studio, etc.)
+- 🔍 **Web Search**: Real web search powered by SearXNG (privacy-respecting metasearch engine)
 
 ## Tech Stack
 
@@ -101,6 +102,38 @@ The app is designed to work with local AI models. You can configure:
 - Custom API endpoints
 
 Configuration is done through the settings UI (coming soon).
+
+## Web Search with SearXNG
+
+The app includes real web search functionality powered by SearXNG, a privacy-respecting metasearch engine. SearXNG aggregates results from multiple search engines (Google, Bing, DuckDuckGo, etc.) without tracking users.
+
+### Setting Up SearXNG
+
+1. **Prerequisites**: Install [Docker](https://www.docker.com/get-started)
+
+2. **Initial Setup** (first time only):
+   ```bash
+   npm run searxng:setup
+   ```
+
+3. **Start SearXNG**:
+   ```bash
+   npm run searxng:start
+   ```
+
+4. **Verify it's running**:
+   - Open http://localhost:8888 in your browser
+   - Or check status: `npm run searxng:status`
+
+### SearXNG Commands
+
+- `npm run searxng:setup` - Initial setup (run once)
+- `npm run searxng:start` - Start SearXNG
+- `npm run searxng:stop` - Stop SearXNG
+- `npm run searxng:logs` - View logs
+- `npm run searxng:status` - Check status
+
+For detailed information, see [searxng/README.md](searxng/README.md).
 
 ## License
 

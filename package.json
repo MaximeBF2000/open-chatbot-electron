@@ -15,7 +15,11 @@
     "build:app": "npm run build && electron-builder",
     "preview": "vite preview",
     "electron:dev": "npm run build:electron && concurrently \"npm run dev\" \"wait-on http://localhost:5173 && electron .\"",
-    "electron:pack": "electron-builder"
+    "electron:pack": "electron-builder",
+    "searxng:start": "cd searxng && docker compose up -d",
+    "searxng:stop": "cd searxng && docker compose down",
+    "searxng:logs": "cd searxng && docker compose logs -f",
+    "searxng:status": "cd searxng && docker compose ps"
   },
   "keywords": [
     "electron",
@@ -73,7 +77,19 @@
     },
     "files": [
       "dist/**/*",
-      "dist-electron/**/*"
+      "dist-electron/**/*",
+      "searxng/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "searxng",
+        "to": "searxng",
+        "filter": [
+          "**/*",
+          "!searxng-data/**",
+          "!redis-data/**"
+        ]
+      }
     ],
     "mac": {
       "category": "public.app-category.productivity"

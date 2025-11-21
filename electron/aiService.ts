@@ -6,8 +6,6 @@ import {
   SystemMessage
 } from '@langchain/core/messages'
 import { createAgent } from 'langchain'
-import { DynamicStructuredTool } from '@langchain/core/tools'
-import { z } from 'zod'
 import { fetchUrlTool } from './ai_tools/fetchUrlTool'
 import { websearchTool } from './ai_tools/websearchTool'
 
@@ -62,6 +60,7 @@ function convertMessagesToLangChain(
 
 /**
  * Create a LangChain agent with tools
+ * Web search tool is only included if SearXNG is available
  */
 function createLangChainAgent(model: string, customInstructions?: string) {
   const llm = new ChatOllama({
@@ -78,7 +77,9 @@ IMPORTANT: When a user asks you to search the web, look up information online, o
 
 Available tools:
 - web_search: Search the web for current information. Use this when users ask about current events, recent information, or anything that requires up-to-date data.
-- fetch_url: Fetch content from a specific URL. Use this to get detailed information from web pages.
+- fetch_url: Fetch content from a specific URL. Use this to get detailed information from web pages.`
+
+  systemPrompt += `
 
 Always use tools when they would help provide better, more accurate information to the user.`
 
@@ -88,7 +89,7 @@ Always use tools when they would help provide better, more accurate information 
 
   const agent = createAgent({
     model: llm,
-    tools: [websearchTool, fetchUrlTool],
+    tools: [fetchUrlTool, websearchTool],
     systemPrompt
   })
 

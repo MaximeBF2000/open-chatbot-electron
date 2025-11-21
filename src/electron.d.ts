@@ -47,6 +47,23 @@ export interface ElectronAPI {
     segments?: any[]
     error?: string
   }>
+  // SearXNG management
+  getSearXNGStatus: () => Promise<{
+    status: string
+    dockerAvailable: boolean
+    searxngRunning: boolean
+    error?: string
+  }>
+  startSearXNG: () => Promise<{ success: boolean; error?: string }>
+  stopSearXNG: () => Promise<{ success: boolean; error?: string }>
+  onSearXNGStatusUpdate: (
+    callback: (state: {
+      status: string
+      dockerAvailable: boolean
+      searxngRunning: boolean
+      error?: string
+    }) => void
+  ) => () => void
 }
 
 declare global {

@@ -163,7 +163,26 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   // Stop AI response stream
   stopAIResponseStream: (streamId: string) =>
-    ipcRenderer.invoke('stop-ai-response-stream', streamId)
+    ipcRenderer.invoke('stop-ai-response-stream', streamId),
+  // SearXNG management
+  getSearXNGStatus: () => ipcRenderer.invoke('searxng:get-status'),
+  startSearXNG: () => ipcRenderer.invoke('searxng:start'),
+  stopSearXNG: () => ipcRenderer.invoke('searxng:stop'),
+  // Listen for SearXNG status updates
+  onSearXNGStatusUpdate: (
+    callback: (state: {
+      status: string
+      dockerAvailable: boolean
+      searxngRunning: boolean
+      error?: string
+    }) => void
+  ) => {
+    const handler = (_event: any, state: any) => callback(state)
+    ipcRenderer.on('searxng:status-update', handler)
+    return () => {
+      ipcRenderer.removeListener('searxng:status-update', handler)
+    }
+  }
 })
 
 // Type definitions for TypeScript
@@ -212,6 +231,23 @@ export type ElectronAPI = {
     segments?: any[]
     error?: string
   }>
+  // SearXNG management
+  getSearXNGStatus: () => Promise<{
+    status: string
+    dockerAvailable: boolean
+    searxngRunning: boolean
+    error?: string
+  }>
+  startSearXNG: () => Promise<{ success: boolean; error?: string }>
+  stopSearXNG: () => Promise<{ success: boolean; error?: string }>
+  onSearXNGStatusUpdate: (
+    callback: (state: {
+      status: string
+      dockerAvailable: boolean
+      searxngRunning: boolean
+      error?: string
+    }) => void
+  ) => () => void
 }
 
 declare global {

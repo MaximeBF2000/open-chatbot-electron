@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Search, X, MoreVertical, Edit2, Trash2, Check } from 'lucide-react'
 import type { ConversationSummary } from '../types'
 import { SettingsMenu } from './SettingsMenu'
+import { SearXNGStatus } from './SearXNGStatus'
 
 interface SidebarProps {
   conversations: ConversationSummary[]
@@ -345,6 +346,7 @@ export function Sidebar({
         )}
       </div>
 
+      <SearXNGStatus />
       <SettingsMenu />
     </div>
   )

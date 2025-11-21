@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url'
 import { initDatabase, closeDatabase } from './database.js'
 import { sttService } from './sttService.js'
 import { registerAllHandlers } from './ipc/index.js'
+import { searxngService } from './services/searxngService.js'
 
 // ES module compatibility
 const __filename = fileURLToPath(import.meta.url)
@@ -18,6 +19,7 @@ const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
 app.on('will-quit', async () => {
   closeDatabase()
   await sttService.dispose()
+  searxngService.stopMonitoring()
 })
 
 function createWindow() {
@@ -71,6 +73,20 @@ app.whenReady().then(async () => {
   await initDatabase()
   registerAllHandlers()
   createWindow()
+
+  // Initialize SearXNG service (non-blocking)
+  // This will check for Docker and start SearXNG if available
+  searxngService.initialize().catch(error => {
+    console.error('Failed to initialize SearXNG:', error)
+  })
+
+  // Send status updates to renderer when status changes
+  searxngService.onStatusChange(state => {
+    const windows = BrowserWindow.getAllWindows()
+    windows.forEach(window => {
+      window.webContents.send('searxng:status-update', state)
+    })
+  })
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

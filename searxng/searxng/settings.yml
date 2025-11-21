@@ -1,0 +1,26 @@
+# SearXNG Configuration File
+# Uses default settings and overrides specific configurations
+
+# Use default settings as base - this is important!
+use_default_settings: true
+
+# Server configuration
+server:
+  secret_key: 'ultrasecretkey' # Will be auto-generated on first start
+  base_url: 'http://localhost:8888/'
+
+# Search configuration - enable both HTML and JSON formats
+search:
+  formats:
+    - html
+    - json
+  safe_search: 0 # 0=off, 1=moderate, 2=strict
+
+# Redis configuration (for caching)
+redis:
+  url: 'redis://redis:6379/0'
+
+# General settings
+general:
+  instance_name: 'Open Chatbot UI SearXNG'
+  enable_metrics: false

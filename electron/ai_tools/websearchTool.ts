@@ -1,6 +1,130 @@
 import { DynamicStructuredTool } from '@langchain/core/tools'
 import { z } from 'zod'
 
+/**
+ * SearXNG API Configuration
+ * Default URL for the local SearXNG instance
+ */
+const SEARXNG_BASE_URL = process.env.SEARXNG_URL || 'http://localhost:8888'
+
+/**
+ * Interface for SearXNG search result
+ */
+interface SearXNGResult {
+  title: string
+  url: string
+  content?: string
+  engine?: string
+  parsed_url?: string[]
+}
+
+/**
+ * Interface for SearXNG API response
+ */
+interface SearXNGResponse {
+  query: string
+  number_of_results: number
+  results: SearXNGResult[]
+  answers?: string[]
+  infoboxes?: any[]
+  suggestions?: string[]
+}
+
+/**
+ * Search the web using SearXNG
+ * @param query - The search query
+ * @returns Formatted search results as a string, or "No results" if unavailable
+ */
+async function searchSearXNG(query: string): Promise<string> {
+  try {
+    // Construct the SearXNG API URL
+    const searchUrl = new URL('/search', SEARXNG_BASE_URL)
+    searchUrl.searchParams.set('q', query)
+    searchUrl.searchParams.set('format', 'json')
+    searchUrl.searchParams.set('engines', 'google,duckduckgo,bing,startpage')
+
+    console.log(`[websearchTool] Searching SearXNG: ${searchUrl.toString()}`)
+
+    // Make the HTTP request with a timeout
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 10000) // 10 second timeout
+
+    try {
+      const response = await fetch(searchUrl.toString(), {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'Open-Chatbot-UI/1.0'
+        },
+        signal: controller.signal
+      })
+
+      clearTimeout(timeoutId)
+
+      if (!response.ok) {
+        throw new Error(
+          `SearXNG returned status ${response.status}: ${response.statusText}`
+        )
+      }
+
+      const data: SearXNGResponse = await response.json()
+
+      // Format the results
+      if (!data.results || data.results.length === 0) {
+        return `No search results found for "${query}".`
+      }
+
+      // Format results into a readable string
+      let formattedResults = `Search results for "${query}":\n\n`
+
+      // Add answers if available (these are direct answers from SearXNG)
+      if (data.answers && data.answers.length > 0) {
+        formattedResults += `Direct Answer: ${data.answers.join(' ')}\n\n`
+      }
+
+      // Add top results (limit to top 5 for brevity)
+      const topResults = data.results.slice(0, 5)
+      topResults.forEach((result, index) => {
+        formattedResults += `${index + 1}. ${result.title}\n`
+        formattedResults += `   URL: ${result.url}\n`
+        if (result.content) {
+          // Truncate content if too long
+          const content =
+            result.content.length > 200
+              ? result.content.substring(0, 200) + '...'
+              : result.content
+          formattedResults += `   Snippet: ${content}\n`
+        }
+        if (result.engine) {
+          formattedResults += `   Source: ${result.engine}\n`
+        }
+        formattedResults += '\n'
+      })
+
+      // Add summary if there are more results
+      if (data.number_of_results > topResults.length) {
+        formattedResults += `... and ${
+          data.number_of_results - topResults.length
+        } more results.\n`
+      }
+
+      console.log(
+        `[websearchTool] Successfully retrieved ${data.results.length} results`
+      )
+      return formattedResults
+    } catch (fetchError) {
+      clearTimeout(timeoutId)
+      throw fetchError
+    }
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error)
+
+    // On any error, just return "No results" - don't expose internal errors to the AI
+    console.error(`[websearchTool] Search error: ${errorMessage}`)
+    return 'No results'
+  }
+}
+
 export const websearchTool = new DynamicStructuredTool({
   name: 'web_search',
   description:
@@ -9,21 +133,6 @@ export const websearchTool = new DynamicStructuredTool({
     query: z.string().describe('The search query to look up on the web')
   }),
   func: async ({ query }) => {
-    // Mock implementation - simulate a delay
-    await new Promise(resolve => setTimeout(resolve, 2000))
-
-    // Return mock search results
-    return `Search results for "${query}":
-1. Example Result 1 - Information about ${query}
- URL: https://example.com/result1
- Snippet: This is a mock search result providing information about ${query}.
-
-2. Example Result 2 - More details on ${query}
- URL: https://example.com/result2
- Snippet: Additional mock content related to ${query} with relevant details.
-
-3. Example Result 3 - ${query} overview
- URL: https://example.com/result3
- Snippet: A comprehensive overview of ${query} with key points and information.`
+    return await searchSearXNG(query)
   }
 })

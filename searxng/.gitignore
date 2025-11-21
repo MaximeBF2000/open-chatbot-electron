@@ -1,0 +1,7 @@
+# SearXNG data directories
+searxng-data/
+redis-data/
+
+# Configuration overrides (if any)
+*.local.yml
+

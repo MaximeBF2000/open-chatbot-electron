@@ -1,0 +1,9 @@
+# SearXNG Configuration
+# Minimal configuration - SearXNG will use defaults for missing values
+
+server:
+  secret_key: "ultrasecretkey"
+  base_url: "http://localhost:8888/"
+
+redis:
+  url: "redis://redis:6379/0"

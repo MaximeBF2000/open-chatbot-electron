@@ -1,0 +1,31 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: searxng-redis
+    volumes:
+      - ./redis-data:/data
+    restart: unless-stopped
+    networks:
+      - searxng-network
+    command: redis-server --appendonly yes
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng
+    ports:
+      - '8888:8080'
+    volumes:
+      - ./searxng:/etc/searxng:rw
+      - ./searxng-data:/var/cache/searxng:rw
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:8888/
+      - SEARXNG_SETTINGS_PATH=/etc/searxng/settings.yml
+    depends_on:
+      - redis
+    restart: unless-stopped
+    networks:
+      - searxng-network
+
+networks:
+  searxng-network:
+    driver: bridge
