@@ -78,9 +78,17 @@ export async function initDatabase(): Promise<SqlJsDatabase> {
       content TEXT NOT NULL,
       created_at TEXT NOT NULL,
       edited_at TEXT,
+      tool_calls TEXT,
       FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
     );
   `)
+
+  // Add tool_calls column to existing databases (migration)
+  try {
+    db.run('ALTER TABLE messages ADD COLUMN tool_calls TEXT;')
+  } catch (e) {
+    // Column already exists, ignore error
+  }
 
   // Create indexes
   try {

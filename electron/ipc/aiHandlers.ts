@@ -1,5 +1,9 @@
 import { ipcMain } from 'electron'
-import { generateAIResponse, generateAIResponseStream } from '../aiService.js'
+import {
+  generateAIResponse,
+  generateAIResponseStream,
+  generateAIResponseStreamWithEvents
+} from '../aiService.js'
 import type { Message } from '../types/ipc.js'
 
 /**
@@ -56,7 +60,7 @@ export function registerGenerateAIResponseHandler(): void {
 }
 
 /**
- * Generate AI response with streaming
+ * Generate AI response with streaming (with tool call events)
  */
 export function registerGenerateAIResponseStreamHandler(): void {
   ipcMain.handle(
@@ -81,7 +85,7 @@ export function registerGenerateAIResponseStreamHandler(): void {
       ;(async () => {
         try {
           let fullResponse = ''
-          for await (const chunk of generateAIResponseStream(
+          for await (const event of generateAIResponseStreamWithEvents(
             userMessage,
             conversationHistory,
             model,
@@ -95,9 +99,14 @@ export function registerGenerateAIResponseStreamHandler(): void {
               return
             }
 
-            fullResponse += chunk
-            // Send chunk to renderer immediately as it arrives
-            sender.send('ai-response-chunk', streamId, chunk)
+            if (event.type === 'content') {
+              fullResponse += event.chunk
+              // Send content chunk to renderer
+              sender.send('ai-response-chunk', streamId, event.chunk)
+            } else if (event.type === 'tool_call') {
+              // Send tool call event to renderer
+              sender.send('ai-tool-call-event', streamId, event.event)
+            }
           }
           // Send completion signal
           sender.send('ai-response-done', streamId, fullResponse)

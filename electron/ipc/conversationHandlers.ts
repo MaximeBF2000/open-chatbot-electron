@@ -160,7 +160,7 @@ export function registerGetConversationHandler(): void {
 
         // Get messages
         const msgStmt = db.prepare(
-          'SELECT id, role, content, created_at, edited_at FROM messages WHERE conversation_id = ? ORDER BY created_at ASC'
+          'SELECT id, role, content, created_at, edited_at, tool_calls FROM messages WHERE conversation_id = ? ORDER BY created_at ASC'
         )
         msgStmt.bind([conversationId])
         const messages: Array<{
@@ -169,16 +169,18 @@ export function registerGetConversationHandler(): void {
           content: string
           created_at: string
           edited_at: string | null
+          tool_calls: string | null
         }> = []
 
         while (msgStmt.step()) {
-          const row = msgStmt.getAsObject() as MessageRow
+          const row = msgStmt.getAsObject() as MessageRow & { tool_calls?: string | null }
           messages.push({
             id: row.id || '',
             role: row.role || '',
             content: row.content || '',
             created_at: row.created_at || '',
-            edited_at: row.edited_at || null
+            edited_at: row.edited_at || null,
+            tool_calls: row.tool_calls || null
           })
         }
         msgStmt.free()
@@ -187,13 +189,26 @@ export function registerGetConversationHandler(): void {
           id: conversation.id,
           title: conversation.title,
           model: conversation.model,
-          messages: messages.map(msg => ({
-            id: msg.id,
-            role: msg.role as 'user' | 'assistant',
-            content: msg.content,
-            createdAt: msg.created_at,
-            editedAt: msg.edited_at || undefined
-          })),
+          messages: messages.map(msg => {
+            // Parse tool_calls from JSON if present
+            let toolCalls = undefined
+            if (msg.tool_calls) {
+              try {
+                toolCalls = JSON.parse(msg.tool_calls)
+              } catch (e) {
+                console.error('Error parsing tool_calls:', e)
+              }
+            }
+
+            return {
+              id: msg.id,
+              role: msg.role as 'user' | 'assistant',
+              content: msg.content,
+              createdAt: msg.created_at,
+              editedAt: msg.edited_at || undefined,
+              toolCalls
+            }
+          }),
           createdAt: conversation.created_at,
           updatedAt: conversation.updated_at
         }
@@ -246,18 +261,24 @@ export function registerSaveConversationHandler(): void {
 
         // Insert messages
         const insertStmt = db.prepare(
-          `INSERT INTO messages (id, conversation_id, role, content, created_at, edited_at)
-           VALUES (?, ?, ?, ?, ?, ?)`
+          `INSERT INTO messages (id, conversation_id, role, content, created_at, edited_at, tool_calls)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
         )
 
         for (const msg of conversation.messages || []) {
+          // Serialize toolCalls to JSON if present
+          const toolCallsJson = msg.toolCalls && msg.toolCalls.length > 0
+            ? JSON.stringify(msg.toolCalls)
+            : null
+
           insertStmt.run([
             msg.id,
             conversation.id,
             msg.role,
             msg.content,
             msg.createdAt,
-            msg.editedAt || null
+            msg.editedAt || null,
+            toolCallsJson
           ])
         }
 

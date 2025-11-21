@@ -46,7 +46,36 @@ export default defineConfig({
         'langsmith',
         // Audio processing packages
         'smart-whisper',
-        'node-wav'
+        'node-wav',
+        // Web scraping packages - use as external dependencies
+        'jsdom',
+        'turndown',
+        '@mozilla/readability',
+        // jsdom dependencies that need to be externalized
+        'parse5',
+        'cssstyle',
+        'nwsapi',
+        'whatwg-url',
+        'whatwg-encoding',
+        'html-encoding-sniffer',
+        'data-urls',
+        'abab',
+        'acorn',
+        'acorn-globals',
+        'escodegen',
+        'cssom',
+        'nth-check',
+        'domexception',
+        'webidl-conversions',
+        'symbol-tree',
+        'tr46',
+        'ws',
+        'http',
+        'https',
+        'net',
+        'tls',
+        'zlib',
+        'vm'
       ]
     }
   }

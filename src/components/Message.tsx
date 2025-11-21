@@ -5,6 +5,7 @@ import type { Components } from 'react-markdown'
 import type { Message as MessageType } from '../types'
 // import { Thought } from './Thought'
 import { CodeBlock } from './CodeBlock'
+import { ToolCallDisplay } from './ToolCallDisplay'
 import { highlightText, countMatches } from '../utils/highlightText'
 
 interface MessageProps {
@@ -361,6 +362,16 @@ export function Message({
                     isStreaming={isStreaming && parsedContent.isInThought}
                   />
                 )} */}
+              
+              {/* Show tool calls if present */}
+              {!isUser && message.toolCalls && message.toolCalls.length > 0 && (
+                <div className="mb-2 space-y-1">
+                  {message.toolCalls.map(toolCall => (
+                    <ToolCallDisplay key={toolCall.id} toolCall={toolCall} />
+                  ))}
+                </div>
+              )}
+
               <div
                 ref={contentRef}
                 className={`text-[15px] leading-normal wrap-break-words ${

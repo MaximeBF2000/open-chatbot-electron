@@ -69,7 +69,15 @@ export function generateAIResponseStream(
   conversationHistory: Message[],
   model: string = 'llama2',
   onChunk?: (chunk: string) => void,
-  customInstructions?: string
+  customInstructions?: string,
+  onToolCall?: (event: {
+    type: 'tool_call_start' | 'tool_call_end' | 'tool_call_error'
+    toolName: string
+    toolCallId: string
+    args?: Record<string, any>
+    result?: string
+    error?: string
+  }) => void
 ): { promise: Promise<string>; stop: () => void } {
   let stopFunction: (() => void) | null = null
   let isStopped = false
@@ -103,6 +111,19 @@ export function generateAIResponseStream(
       (error: string) => {
         if (!isStopped && rejectPromise) {
           rejectPromise(new Error(error))
+        }
+      },
+      // onToolCall - called for tool call events
+      (event: {
+        type: 'tool_call_start' | 'tool_call_end' | 'tool_call_error'
+        toolName: string
+        toolCallId: string
+        args?: Record<string, any>
+        result?: string
+        error?: string
+      }) => {
+        if (!isStopped) {
+          onToolCall?.(event)
         }
       }
     )

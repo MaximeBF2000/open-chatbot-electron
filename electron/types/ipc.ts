@@ -5,6 +5,18 @@
  */
 
 /**
+ * Tool call type
+ */
+export interface ToolCall {
+  id: string
+  toolName: string
+  args?: Record<string, any>
+  status: 'calling' | 'completed' | 'error'
+  result?: string
+  error?: string
+}
+
+/**
  * Message type (duplicated from src/types to avoid cross-project dependencies)
  */
 export interface Message {
@@ -13,6 +25,7 @@ export interface Message {
   content: string
   createdAt: string
   editedAt?: string
+  toolCalls?: ToolCall[]
 }
 
 export interface ConversationSummary {
@@ -46,6 +59,7 @@ export interface MessageRow {
   content?: string
   created_at?: string
   edited_at?: string | null
+  tool_calls?: string | null
 }
 
 export interface SaveConversationRequest {

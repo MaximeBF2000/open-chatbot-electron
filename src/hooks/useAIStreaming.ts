@@ -4,7 +4,7 @@ import {
   createAssistantMessage,
   createErrorMessage
 } from '../services/messageService'
-import type { Conversation, Message } from '../types'
+import type { Conversation, Message, ToolCall } from '../types'
 
 interface UseAIStreamingOptions {
   onStreamStart?: () => void
@@ -50,6 +50,10 @@ export function useAIStreaming(options: UseAIStreamingOptions = {}) {
         const assistantMessageId = crypto.randomUUID()
         const assistantMessage = createAssistantMessage()
         assistantMessage.id = assistantMessageId
+        assistantMessage.toolCalls = []
+
+        // Track tool calls by their ID
+        const toolCallsMap = new Map<string, ToolCall>()
 
         // Add empty assistant message to conversation for streaming
         const streamingConv: Conversation = {
@@ -69,7 +73,7 @@ export function useAIStreaming(options: UseAIStreamingOptions = {}) {
             // Update the message in real-time
             const updatedMessages = streamingConv.messages.map(msg =>
               msg.id === assistantMessageId
-                ? { ...msg, content: fullResponse }
+                ? { ...msg, content: fullResponse, toolCalls: Array.from(toolCallsMap.values()) }
                 : msg
             )
             streamingConv.messages = updatedMessages
@@ -80,7 +84,49 @@ export function useAIStreaming(options: UseAIStreamingOptions = {}) {
               messages: updatedMessages
             })
           },
-          customInstructions || undefined
+          customInstructions || undefined,
+          (toolCallEvent) => {
+            // Handle tool call events
+            if (toolCallEvent.type === 'tool_call_start') {
+              // Create or update tool call
+              const toolCall: ToolCall = {
+                id: toolCallEvent.toolCallId,
+                toolName: toolCallEvent.toolName,
+                args: toolCallEvent.args,
+                status: 'calling'
+              }
+              toolCallsMap.set(toolCallEvent.toolCallId, toolCall)
+            } else if (toolCallEvent.type === 'tool_call_end') {
+              // Update tool call with result
+              const existing = toolCallsMap.get(toolCallEvent.toolCallId)
+              if (existing) {
+                existing.status = 'completed'
+                existing.result = toolCallEvent.result
+                toolCallsMap.set(toolCallEvent.toolCallId, existing)
+              }
+            } else if (toolCallEvent.type === 'tool_call_error') {
+              // Update tool call with error
+              const existing = toolCallsMap.get(toolCallEvent.toolCallId)
+              if (existing) {
+                existing.status = 'error'
+                existing.error = toolCallEvent.error
+                toolCallsMap.set(toolCallEvent.toolCallId, existing)
+              }
+            }
+
+            // Update the message with current tool calls
+            const updatedMessages = streamingConv.messages.map(msg =>
+              msg.id === assistantMessageId
+                ? { ...msg, toolCalls: Array.from(toolCallsMap.values()) }
+                : msg
+            )
+            streamingConv.messages = updatedMessages
+            // Trigger a re-render by updating conversation state
+            saveConversation({
+              ...streamingConv,
+              messages: updatedMessages
+            })
+          }
         )
 
         // Store stop function so it can be called
@@ -103,7 +149,7 @@ export function useAIStreaming(options: UseAIStreamingOptions = {}) {
           ...latestConv,
           messages: latestConv.messages.map((msg: Message) =>
             msg.id === assistantMessageId
-              ? { ...msg, content: finalResponse }
+              ? { ...msg, content: finalResponse, toolCalls: Array.from(toolCallsMap.values()) }
               : msg
           )
         }

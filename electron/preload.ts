@@ -39,7 +39,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
     customInstructions: string | undefined,
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
-    onError: (error: string) => void
+    onError: (error: string) => void,
+    onToolCall?: (event: {
+      type: 'tool_call_start' | 'tool_call_end' | 'tool_call_error'
+      toolName: string
+      toolCallId: string
+      args?: Record<string, any>
+      result?: string
+      error?: string
+    }) => void
   ) => {
     let streamId: string | null = null
     let isCancelled = false
@@ -69,6 +77,23 @@ contextBridge.exposeInMainWorld('electronAPI', {
             }
           }
 
+          const toolCallHandler = (
+            _event: any,
+            id: string,
+            toolCallEvent: {
+              type: 'tool_call_start' | 'tool_call_end' | 'tool_call_error'
+              toolName: string
+              toolCallId: string
+              args?: Record<string, any>
+              result?: string
+              error?: string
+            }
+          ) => {
+            if (id === streamId && !isCancelled && onToolCall) {
+              onToolCall(toolCallEvent)
+            }
+          }
+
           const doneHandler = (
             _event: any,
             id: string,
@@ -77,6 +102,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
             if (id === streamId) {
               // Clean up listeners
               ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
+              ipcRenderer.removeListener('ai-tool-call-event', toolCallHandler)
               ipcRenderer.removeListener('ai-response-done', doneHandler)
               ipcRenderer.removeListener('ai-response-error', errorHandler)
               ipcRenderer.removeListener('ai-response-cancelled', cancelledHandler)
@@ -90,6 +116,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
             if (id === streamId) {
               // Clean up listeners
               ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
+              ipcRenderer.removeListener('ai-tool-call-event', toolCallHandler)
               ipcRenderer.removeListener('ai-response-done', doneHandler)
               ipcRenderer.removeListener('ai-response-error', errorHandler)
               ipcRenderer.removeListener('ai-response-cancelled', cancelledHandler)
@@ -103,6 +130,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
             if (id === streamId) {
               // Clean up listeners
               ipcRenderer.removeListener('ai-response-chunk', chunkHandler)
+              ipcRenderer.removeListener('ai-tool-call-event', toolCallHandler)
               ipcRenderer.removeListener('ai-response-done', doneHandler)
               ipcRenderer.removeListener('ai-response-error', errorHandler)
               ipcRenderer.removeListener('ai-response-cancelled', cancelledHandler)
@@ -111,6 +139,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
           // Register listeners
           ipcRenderer.on('ai-response-chunk', chunkHandler)
+          ipcRenderer.on('ai-tool-call-event', toolCallHandler)
           ipcRenderer.on('ai-response-done', doneHandler)
           ipcRenderer.on('ai-response-error', errorHandler)
           ipcRenderer.on('ai-response-cancelled', cancelledHandler)
@@ -162,7 +191,15 @@ export type ElectronAPI = {
     customInstructions: string | undefined,
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
-    onError: (error: string) => void
+    onError: (error: string) => void,
+    onToolCall?: (event: {
+      type: 'tool_call_start' | 'tool_call_end' | 'tool_call_error'
+      toolName: string
+      toolCallId: string
+      args?: Record<string, any>
+      result?: string
+      error?: string
+    }) => void
   ) => () => void
   stopAIResponseStream: (
     streamId: string
