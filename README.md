@@ -1,4 +1,4 @@
-# Open Chatbot UI
+# Open Chatbot
 
 A beautiful, local-first AI chatbot desktop application built with Electron, React, and TypeScript.
 
@@ -13,7 +13,7 @@ A beautiful, local-first AI chatbot desktop application built with Electron, Rea
 - 🎨 **Modern UI**: Clean, Apple-inspired design for a premium experience
 - 🔒 **Privacy First**: Everything runs locally, no account required
 - 🤖 **AI Integration**: Configurable for local AI models (Ollama, LM Studio, etc.)
-- 📝 **Custom Instructions**: Custom instructions to personalize the AI assistant to each user
+- 📝 **Custom Instructions**: Personalize the AI assistant to each user
 - 🔍 **Web Search**: Real web search powered by SearXNG (privacy-respecting metasearch engine)
 
 ## Tech Stack
