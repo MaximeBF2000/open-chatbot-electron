@@ -6,6 +6,7 @@ import type { Message as MessageType } from '../types'
 // import { Thought } from './Thought'
 import { CodeBlock } from './CodeBlock'
 import { ToolCallDisplay } from './ToolCallDisplay'
+import { LoadingSpinner } from './LoadingSpinner'
 import { highlightText, countMatches } from '../utils/highlightText'
 
 interface MessageProps {
@@ -362,7 +363,7 @@ export function Message({
                     isStreaming={isStreaming && parsedContent.isInThought}
                   />
                 )} */}
-              
+
               {/* Show tool calls if present */}
               {!isUser && message.toolCalls && message.toolCalls.length > 0 && (
                 <div className="mb-2 space-y-1">
@@ -371,6 +372,16 @@ export function Message({
                   ))}
                 </div>
               )}
+
+              {/* Show loading spinner when waiting for first token (but not when tool calls are displayed) */}
+              {!isUser &&
+                isStreaming &&
+                message.content.trim() === '' &&
+                (!message.toolCalls || message.toolCalls.length === 0) && (
+                  <div className="py-2">
+                    <LoadingSpinner size="md" />
+                  </div>
+                )}
 
               <div
                 ref={contentRef}
