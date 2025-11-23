@@ -1,5 +1,6 @@
 import { DynamicStructuredTool } from '@langchain/core/tools'
 import { z } from 'zod'
+import { processWebsiteContentForLLM } from '../utils/LlmProcessWebsiteContent'
 
 /**
  * SearXNG API Configuration
@@ -82,24 +83,26 @@ async function searchSearXNG(query: string): Promise<string> {
         formattedResults += `Direct Answer: ${data.answers.join(' ')}\n\n`
       }
 
-      // Add top results (limit to top 5 for brevity)
-      const topResults = data.results.slice(0, 5)
-      topResults.forEach((result, index) => {
+      // Add top results (limit to top N for brevity)
+      const numberOfResults = 3
+      const topResults = data.results.slice(0, numberOfResults)
+      let index = 0
+      for (const result of topResults) {
         formattedResults += `${index + 1}. ${result.title}\n`
         formattedResults += `   URL: ${result.url}\n`
         if (result.content) {
           // Truncate content if too long
+          const truncateAt = 300
           const content =
-            result.content.length > 200
-              ? result.content.substring(0, 200) + '...'
+            result.content.length > truncateAt
+              ? result.content.substring(0, truncateAt) + '...'
               : result.content
-          formattedResults += `   Snippet: ${content}\n`
+          formattedResults += `   Description: ${content}\n`
+          const urlContent = await fetchUrlContent(result.url)
+          formattedResults += `   URL Content:\n${urlContent}\n\n\n`
         }
-        if (result.engine) {
-          formattedResults += `   Source: ${result.engine}\n`
-        }
-        formattedResults += '\n'
-      })
+        index++
+      }
 
       // Add summary if there are more results
       if (data.number_of_results > topResults.length) {
@@ -122,6 +125,26 @@ async function searchSearXNG(query: string): Promise<string> {
     // On any error, just return "No results" - don't expose internal errors to the AI
     console.error(`[websearchTool] Search error: ${errorMessage}`)
     return 'No results'
+  }
+}
+
+async function fetchUrlContent(url: string): Promise<string> {
+  try {
+    const response = await fetch(url)
+    console.log({ response })
+    if (!response.ok) {
+      return `Error fetching URL: ${response.status} ${response.statusText}`
+    }
+
+    const html = await response.text()
+    const markdown = processWebsiteContentForLLM(html, 2000)
+
+    return (
+      markdown || 'Content extracted but could not be converted to markdown.'
+    )
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    return `Error processing URL: ${errorMessage}`
   }
 }
 

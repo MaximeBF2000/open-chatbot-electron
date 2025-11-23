@@ -1,7 +1,6 @@
 import { DynamicStructuredTool } from '@langchain/core/tools'
 import { z } from 'zod'
-import * as cheerio from 'cheerio'
-import TurndownService from 'turndown'
+import { processWebsiteContentForLLM } from '../utils/LlmProcessWebsiteContent'
 
 export const fetchUrlTool = new DynamicStructuredTool({
   name: 'fetch_url',
@@ -13,30 +12,14 @@ export const fetchUrlTool = new DynamicStructuredTool({
   func: async ({ url }) => {
     try {
       const response = await fetch(url)
-      console.log({ response })
+
       if (!response.ok) {
         return `Error fetching URL: ${response.status} ${response.statusText}`
       }
 
       const html = await response.text()
-      const $ = cheerio.load(html)
-      $('script').remove()
-      $('style').remove()
-      $('img').remove()
-      $('iframe').remove()
-      $('video').remove()
-      $('audio').remove()
-      $('object').remove()
-      $('embed').remove()
 
-      // const title = $('title').text()
-      let body = $('body').html() || ''
-
-      // remove all html comments
-      body = body.replace(/<!--[\s\S]*?-->/g, '')
-
-      const turndownService = new TurndownService()
-      const markdown = turndownService.turndown(body)
+      const markdown = processWebsiteContentForLLM(html, 5000)
 
       return (
         markdown || 'Content extracted but could not be converted to markdown.'
