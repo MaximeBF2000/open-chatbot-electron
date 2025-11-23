@@ -6,7 +6,7 @@ use_default_settings: true
 
 # Server configuration
 server:
-  secret_key: 'ultrasecretkey' # Will be auto-generated on first start
+  secret_key: 'faced9ec-fccc-4109-a741-04ef07ba4f3a' # Will be auto-generated on first start
   base_url: 'http://localhost:8888/'
 
 # Search configuration - enable both HTML and JSON formats
