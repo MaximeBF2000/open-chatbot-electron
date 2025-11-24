@@ -70,6 +70,7 @@ export function generateAIResponseStream(
   model: string = 'llama2',
   onChunk?: (chunk: string) => void,
   customInstructions?: string,
+  webToolsEnabled: boolean = true,
   onToolCall?: (event: {
     type: 'tool_call_start' | 'tool_call_end' | 'tool_call_error'
     toolName: string
@@ -94,6 +95,7 @@ export function generateAIResponseStream(
       conversationHistory,
       model,
       customInstructions || undefined,
+      webToolsEnabled,
       // onChunk - called for each chunk as it arrives
       (chunk: string) => {
         if (!isStopped) {

@@ -26,6 +26,7 @@ export interface ElectronAPI {
     conversationHistory: any[],
     model: string,
     customInstructions: string | undefined,
+    webToolsEnabled: boolean,
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void,

@@ -18,6 +18,10 @@ function App() {
     'openchatbot:customInstructions',
     ''
   )
+  const [webToolsEnabled] = useLocalStorageState<boolean>(
+    'openchatbot:webToolsEnabled',
+    true
+  )
 
   const {
     currentConversationId,
@@ -79,7 +83,8 @@ function App() {
       model: selectedModel,
       conversation: updatedConv,
       saveConversation,
-      customInstructions: customInstructions || undefined
+      customInstructions: customInstructions || undefined,
+      webToolsEnabled
     })
   }
 
@@ -128,7 +133,8 @@ function App() {
       model: selectedModel,
       conversation: updatedConv,
       saveConversation,
-      customInstructions: customInstructions || undefined
+      customInstructions: customInstructions || undefined,
+      webToolsEnabled
     })
   }
 
@@ -176,7 +182,8 @@ function App() {
         model: selectedModel,
         conversation: updatedConv,
         saveConversation,
-        customInstructions: customInstructions || undefined
+        customInstructions: customInstructions || undefined,
+        webToolsEnabled
       })
     }
   }

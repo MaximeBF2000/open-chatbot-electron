@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     conversationHistory: any[],
     model: string,
     customInstructions: string | undefined,
+    webToolsEnabled: boolean,
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void,
@@ -59,7 +60,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         userMessage,
         conversationHistory,
         model,
-        customInstructions
+        customInstructions,
+        webToolsEnabled
       )
       .then(
         (result: { success: boolean; streamId?: string; error?: string }) => {
@@ -105,7 +107,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
               ipcRenderer.removeListener('ai-tool-call-event', toolCallHandler)
               ipcRenderer.removeListener('ai-response-done', doneHandler)
               ipcRenderer.removeListener('ai-response-error', errorHandler)
-              ipcRenderer.removeListener('ai-response-cancelled', cancelledHandler)
+              ipcRenderer.removeListener(
+                'ai-response-cancelled',
+                cancelledHandler
+              )
               if (!isCancelled) {
                 onDone(fullResponse)
               }
@@ -119,7 +124,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
               ipcRenderer.removeListener('ai-tool-call-event', toolCallHandler)
               ipcRenderer.removeListener('ai-response-done', doneHandler)
               ipcRenderer.removeListener('ai-response-error', errorHandler)
-              ipcRenderer.removeListener('ai-response-cancelled', cancelledHandler)
+              ipcRenderer.removeListener(
+                'ai-response-cancelled',
+                cancelledHandler
+              )
               if (!isCancelled) {
                 onError(error)
               }
@@ -133,7 +141,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
               ipcRenderer.removeListener('ai-tool-call-event', toolCallHandler)
               ipcRenderer.removeListener('ai-response-done', doneHandler)
               ipcRenderer.removeListener('ai-response-error', errorHandler)
-              ipcRenderer.removeListener('ai-response-cancelled', cancelledHandler)
+              ipcRenderer.removeListener(
+                'ai-response-cancelled',
+                cancelledHandler
+              )
             }
           }
 
@@ -208,6 +219,7 @@ export type ElectronAPI = {
     conversationHistory: any[],
     model: string,
     customInstructions: string | undefined,
+    webToolsEnabled: boolean,
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void,
@@ -223,9 +235,7 @@ export type ElectronAPI = {
   stopAIResponseStream: (
     streamId: string
   ) => Promise<{ success: boolean; error?: string }>
-  transcribeAudio: (
-    audioBuffer: ArrayBuffer
-  ) => Promise<{
+  transcribeAudio: (audioBuffer: ArrayBuffer) => Promise<{
     success: boolean
     text?: string
     segments?: any[]

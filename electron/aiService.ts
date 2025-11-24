@@ -60,9 +60,13 @@ function convertMessagesToLangChain(
 
 /**
  * Create a LangChain agent with tools
- * Web search tool is only included if SearXNG is available
+ * Web search tool is only included if SearXNG is available and webToolsEnabled is true
  */
-function createLangChainAgent(model: string, customInstructions?: string) {
+function createLangChainAgent(
+  model: string,
+  customInstructions?: string,
+  webToolsEnabled: boolean = true
+) {
   const llm = new ChatOllama({
     baseUrl: OLLAMA_BASE_URL,
     model: model,
@@ -70,26 +74,31 @@ function createLangChainAgent(model: string, customInstructions?: string) {
   })
 
   // Build system prompt with custom instructions
-  // Make it very explicit about using tools for web searches
-  let systemPrompt = `You are a helpful AI assistant with access to tools.
+  let systemPrompt = `You are a helpful AI assistant.`
+
+  // Only include tool-related instructions if tools are enabled
+  if (webToolsEnabled) {
+    systemPrompt += ` You have access to tools.
 
 IMPORTANT: When a user asks you to search the web, look up information online, or find current/recent information, you MUST use the web_search tool. Do not say you cannot access real-time information - use the tools available to you.
 
 Available tools:
 - web_search: Search the web for current information. Use this when users ask about current events, recent information, or anything that requires up-to-date data.
-- fetch_url: Fetch content from a specific URL. Use this to get detailed information from web pages.`
-
-  systemPrompt += `
+- fetch_url: Fetch content from a specific URL. Use this to get detailed information from web pages.
 
 Always use tools when they would help provide better, more accurate information to the user.`
+  }
 
   if (customInstructions && customInstructions.trim()) {
     systemPrompt = `${systemPrompt}\n\n<custom_instructions>\n${customInstructions.trim()}\n</custom_instructions>`
   }
 
+  // Only include tools if webToolsEnabled is true
+  const tools = webToolsEnabled ? [fetchUrlTool, websearchTool] : []
+
   const agent = createAgent({
     model: llm,
-    tools: [fetchUrlTool, websearchTool],
+    tools: tools,
     systemPrompt
   })
 
@@ -103,11 +112,12 @@ export async function generateAIResponse(
   userMessage: string,
   conversationHistory: Message[],
   model: string = 'llama2',
-  customInstructions?: string
+  customInstructions?: string,
+  webToolsEnabled: boolean = true
 ): Promise<string> {
   try {
     const langchainMessages = convertMessagesToLangChain(conversationHistory)
-    const agent = createLangChainAgent(model, customInstructions)
+    const agent = createLangChainAgent(model, customInstructions, webToolsEnabled)
 
     const allMessages = [...langchainMessages, new HumanMessage(userMessage)]
 
@@ -152,6 +162,7 @@ export async function* generateAIResponseStream(
   conversationHistory: Message[],
   model: string = 'llama2',
   customInstructions?: string,
+  webToolsEnabled: boolean = true,
   abortSignal?: AbortSignal
 ): AsyncGenerator<string, void, unknown> {
   for await (const event of generateAIResponseStreamWithEvents(
@@ -159,6 +170,7 @@ export async function* generateAIResponseStream(
     conversationHistory,
     model,
     customInstructions,
+    webToolsEnabled,
     abortSignal
   )) {
     if (event.type === 'content') {
@@ -223,11 +235,12 @@ export async function* generateAIResponseStreamWithEvents(
   conversationHistory: Message[],
   model: string = 'llama2',
   customInstructions?: string,
+  webToolsEnabled: boolean = true,
   abortSignal?: AbortSignal
 ): AsyncGenerator<StreamingEvent, void, unknown> {
   try {
     const langchainMessages = convertMessagesToLangChain(conversationHistory)
-    const agent = createLangChainAgent(model, customInstructions)
+    const agent = createLangChainAgent(model, customInstructions, webToolsEnabled)
 
     const allMessages = [...langchainMessages, new HumanMessage(userMessage)]
 

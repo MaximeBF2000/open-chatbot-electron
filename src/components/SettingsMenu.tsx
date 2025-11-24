@@ -1,10 +1,15 @@
 import { useState, useRef, useEffect } from 'react'
 import { useTheme } from '../contexts/ThemeContext'
+import { useLocalStorageState } from '../hooks/useLocalStorageState'
 import { CustomInstructionsModal } from './CustomInstructionsModal'
 import { cn } from '@/utils/cn'
 
 export function SettingsMenu() {
   const { isDarkMode, toggleDarkMode } = useTheme()
+  const [webToolsEnabled, setWebToolsEnabled] = useLocalStorageState<boolean>(
+    'openchatbot:webToolsEnabled',
+    true
+  )
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isCustomInstructionsOpen, setIsCustomInstructionsOpen] =
     useState(false)
@@ -89,6 +94,36 @@ export function SettingsMenu() {
               <span
                 className={`absolute top-0.5 left-0.5 w-[22px] h-[22px] bg-white rounded-full transition-transform duration-300 shadow-[0_2px_4px_rgba(0,0,0,0.2)] ${
                   isDarkMode ? 'translate-x-[18px]' : ''
+                }`}
+              ></span>
+            </div>
+          </div>
+
+          {/* Web Tools Toggle */}
+          <div
+            className="cursor-pointer flex items-center justify-between py-3 px-3 hover:bg-hover transition-colors duration-150"
+            role="button"
+            onClick={() => setWebToolsEnabled(!webToolsEnabled)}
+          >
+            <div className="flex items-center gap-2.5 flex-1">
+              <span className="text-lg flex items-center justify-center w-5 h-5">
+                🔍
+              </span>
+              <span className="text-sm font-medium text-text">Web Tools</span>
+            </div>
+            <div
+              className={`relative w-11 h-[26px] rounded-[13px] border-none cursor-pointer transition-colors duration-300 p-0 shrink-0 ${
+                webToolsEnabled
+                  ? 'bg-primary hover:bg-primary-hover'
+                  : 'bg-toggle hover:bg-toggle-hover'
+              }`}
+              aria-label="Toggle web tools"
+              role="switch"
+              aria-checked={webToolsEnabled}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 w-[22px] h-[22px] bg-white rounded-full transition-transform duration-300 shadow-[0_2px_4px_rgba(0,0,0,0.2)] ${
+                  webToolsEnabled ? 'translate-x-[18px]' : ''
                 }`}
               ></span>
             </div>
