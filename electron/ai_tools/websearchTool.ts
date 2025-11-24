@@ -76,7 +76,7 @@ async function searchSearXNG(query: string): Promise<string> {
       }
 
       // Format results into a readable string
-      let formattedResults = `Search results for "${query}":\n\n`
+      let formattedResults = `Top Search results for "${query}":\n\n`
 
       // Add answers if available (these are direct answers from SearXNG)
       if (data.answers && data.answers.length > 0) {
@@ -105,11 +105,11 @@ async function searchSearXNG(query: string): Promise<string> {
       }
 
       // Add summary if there are more results
-      if (data.number_of_results > topResults.length) {
-        formattedResults += `... and ${
-          data.number_of_results - topResults.length
-        } more results.\n`
-      }
+      // if (data.number_of_results > topResults.length) {
+      //   formattedResults += `... and ${
+      //     data.number_of_results - topResults.length
+      //   } more results.\n`
+      // }
 
       console.log(
         `[websearchTool] Successfully retrieved ${data.results.length} results`
