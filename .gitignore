@@ -1,6 +1,8 @@
 # Dependencies
 node_modules/
 
+_NOTES.txt
+
 # Build outputs
 dist/
 dist-electron/

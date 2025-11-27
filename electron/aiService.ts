@@ -5,9 +5,10 @@ import {
   AIMessage,
   SystemMessage
 } from '@langchain/core/messages'
-import { createAgent } from 'langchain'
+import { createAgent, toolCallLimitMiddleware } from 'langchain'
 import { fetchUrlTool } from './ai_tools/fetchUrlTool'
 import { websearchTool } from './ai_tools/websearchTool'
+import { loadMCPTools } from './services/mcpService'
 
 /**
  * AI Service - LangChain 1.0 Integration with Ollama
@@ -61,11 +62,13 @@ function convertMessagesToLangChain(
 /**
  * Create a LangChain agent with tools
  * Web search tool is only included if SearXNG is available and webToolsEnabled is true
+ * MCP tools are included if MCP is enabled and configured
  */
-function createLangChainAgent(
+async function createLangChainAgent(
   model: string,
   customInstructions?: string,
-  webToolsEnabled: boolean = true
+  webToolsEnabled: boolean = true,
+  mcpConfig: Record<string, any> | null = null
 ) {
   const llm = new ChatOllama({
     baseUrl: OLLAMA_BASE_URL,
@@ -76,8 +79,12 @@ function createLangChainAgent(
   // Build system prompt with custom instructions
   let systemPrompt = `You are a helpful AI assistant.`
 
-  // Only include tool-related instructions if tools are enabled
+  // Collect all available tools
+  const tools: any[] = []
+
+  // Add web tools if enabled
   if (webToolsEnabled) {
+    tools.push(fetchUrlTool, websearchTool)
     systemPrompt += ` You have access to tools.
 
 IMPORTANT: When a user asks you to search the web, look up information online, or find current/recent information, you MUST use the web_search tool. Do not say you cannot access real-time information - use the tools available to you.
@@ -86,20 +93,70 @@ Available tools:
 - web_search: Search the web for current information. Use this when users ask about current events, recent information, or anything that requires up-to-date data.
 - fetch_url: Fetch content from a specific URL. Use this to get detailed information from web pages.
 
+IMPORTANT: You can and MUST chain multiple tools together when needed. For example:
+- If you search the web and find URLs, use fetch_url to get the full content from those URLs.
+- Always use tools in sequence when needed to gather complete information.
+- Continue using tools until you have all the information needed to fully answer the user's question.
+
 Always use tools when they would help provide better, more accurate information to the user.`
+  }
+
+  // Load MCP tools if MCP config is provided
+  if (mcpConfig && typeof mcpConfig === 'object' && Object.keys(mcpConfig).length > 0) {
+    try {
+      console.log('[AI Service] Loading MCP tools with config:', JSON.stringify(mcpConfig, null, 2))
+      const mcpTools = await loadMCPTools(mcpConfig)
+      console.log(`[AI Service] Loaded ${mcpTools.length} MCP tool(s)`)
+      
+      if (mcpTools.length > 0) {
+        tools.push(...mcpTools)
+        console.log(`[AI Service] Added ${mcpTools.length} MCP tool(s) to agent. Total tools: ${tools.length}`)
+        
+        // List tool names for debugging
+        const toolNames = mcpTools.map(tool => tool.name || 'unknown').join(', ')
+        console.log(`[AI Service] MCP tool names: ${toolNames}`)
+        
+        // Update system prompt to mention MCP tools
+        if (!systemPrompt.includes('You have access to tools')) {
+          systemPrompt += ` You have access to tools.`
+        }
+        systemPrompt += `\n\nYou also have access to additional tools from MCP (Model Context Protocol) servers: ${toolNames}. 
+
+IMPORTANT: You can and should chain multiple tools together when needed. For example:
+- If you need to first resolve a library ID and then get its documentation, use both tools in sequence.
+- If you need to search for information and then fetch a URL, use both tools.
+- Always use the results from one tool to inform your next tool call.
+- Continue using tools until you have gathered all necessary information to answer the user's question completely.
+
+Use these tools when appropriate to provide better assistance.`
+      } else {
+        console.warn('[AI Service] MCP config provided but no tools were loaded')
+      }
+    } catch (error) {
+      console.error('[AI Service] Error loading MCP tools:', error)
+      // Continue without MCP tools if there's an error
+    }
+  } else {
+    console.log('[AI Service] No MCP config provided or config is empty')
   }
 
   if (customInstructions && customInstructions.trim()) {
     systemPrompt = `${systemPrompt}\n\n<custom_instructions>\n${customInstructions.trim()}\n</custom_instructions>`
   }
 
-  // Only include tools if webToolsEnabled is true
-  const tools = webToolsEnabled ? [fetchUrlTool, websearchTool] : []
+  // Configure middleware to allow multiple tool calls in sequence
+  // Set a high limit to allow tool chaining (e.g., resolve-library-id -> get-library-docs)
+  const toolCallLimiter = toolCallLimitMiddleware({
+    threadLimit: 50, // Maximum tool calls per conversation thread
+    runLimit: 20,    // Maximum tool calls per single run/response
+    exitBehavior: 'continue' // Continue execution even if limit is reached (shouldn't happen with these limits)
+  })
 
   const agent = createAgent({
     model: llm,
     tools: tools,
-    systemPrompt
+    systemPrompt,
+    middleware: [toolCallLimiter]
   })
 
   return agent
@@ -113,11 +170,12 @@ export async function generateAIResponse(
   conversationHistory: Message[],
   model: string = 'llama2',
   customInstructions?: string,
-  webToolsEnabled: boolean = true
+  webToolsEnabled: boolean = true,
+  mcpConfig: Record<string, any> | null = null
 ): Promise<string> {
   try {
     const langchainMessages = convertMessagesToLangChain(conversationHistory)
-    const agent = createLangChainAgent(model, customInstructions, webToolsEnabled)
+    const agent = await createLangChainAgent(model, customInstructions, webToolsEnabled, mcpConfig)
 
     const allMessages = [...langchainMessages, new HumanMessage(userMessage)]
 
@@ -163,6 +221,7 @@ export async function* generateAIResponseStream(
   model: string = 'llama2',
   customInstructions?: string,
   webToolsEnabled: boolean = true,
+  mcpConfig: Record<string, any> | null = null,
   abortSignal?: AbortSignal
 ): AsyncGenerator<string, void, unknown> {
   for await (const event of generateAIResponseStreamWithEvents(
@@ -171,6 +230,7 @@ export async function* generateAIResponseStream(
     model,
     customInstructions,
     webToolsEnabled,
+    mcpConfig,
     abortSignal
   )) {
     if (event.type === 'content') {
@@ -236,11 +296,12 @@ export async function* generateAIResponseStreamWithEvents(
   model: string = 'llama2',
   customInstructions?: string,
   webToolsEnabled: boolean = true,
+  mcpConfig: Record<string, any> | null = null,
   abortSignal?: AbortSignal
 ): AsyncGenerator<StreamingEvent, void, unknown> {
   try {
     const langchainMessages = convertMessagesToLangChain(conversationHistory)
-    const agent = createLangChainAgent(model, customInstructions, webToolsEnabled)
+    const agent = await createLangChainAgent(model, customInstructions, webToolsEnabled, mcpConfig)
 
     const allMessages = [...langchainMessages, new HumanMessage(userMessage)]
 

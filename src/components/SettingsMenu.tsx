@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useTheme } from '../contexts/ThemeContext'
 import { useLocalStorageState } from '../hooks/useLocalStorageState'
 import { CustomInstructionsModal } from './CustomInstructionsModal'
+import { MCPConfigurationModal } from './MCPConfigurationModal'
 import { cn } from '@/utils/cn'
 
 export function SettingsMenu() {
@@ -13,6 +14,7 @@ export function SettingsMenu() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isCustomInstructionsOpen, setIsCustomInstructionsOpen] =
     useState(false)
+  const [isMCPConfigOpen, setIsMCPConfigOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
 
@@ -144,12 +146,34 @@ export function SettingsMenu() {
               Custom Instructions
             </span>
           </button>
+
+          {/* MCP Configuration Button */}
+          <button
+            className="cursor-pointer w-full flex items-center gap-2.5 py-3 px-3 hover:bg-hover transition-colors duration-150 text-left"
+            onClick={() => {
+              setIsMCPConfigOpen(true)
+              setIsMenuOpen(false)
+            }}
+          >
+            <span className="text-lg flex items-center justify-center w-5 h-5">
+              🔌
+            </span>
+            <span className="text-sm font-medium text-text">
+              Configure MCP
+            </span>
+          </button>
         </div>
       </div>
 
       {isCustomInstructionsOpen && (
         <CustomInstructionsModal
           onClose={() => setIsCustomInstructionsOpen(false)}
+        />
+      )}
+
+      {isMCPConfigOpen && (
+        <MCPConfigurationModal
+          onClose={() => setIsMCPConfigOpen(false)}
         />
       )}
     </>

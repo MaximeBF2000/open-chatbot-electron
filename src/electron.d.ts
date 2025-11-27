@@ -18,7 +18,9 @@ export interface ElectronAPI {
     userMessage: string,
     conversationHistory: any[],
     model: string,
-    customInstructions?: string
+    customInstructions?: string,
+    webToolsEnabled?: boolean,
+    mcpConfig?: any
   ) => Promise<{ success: boolean; response?: string; error?: string }>
   // Streaming AI response
   generateAIResponseStream: (
@@ -27,6 +29,7 @@ export interface ElectronAPI {
     model: string,
     customInstructions: string | undefined,
     webToolsEnabled: boolean,
+    mcpConfig: any,
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void,

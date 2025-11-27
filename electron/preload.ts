@@ -19,14 +19,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
     userMessage: string,
     conversationHistory: any[],
     model: string,
-    customInstructions?: string
+    customInstructions?: string,
+    webToolsEnabled?: boolean,
+    mcpConfig?: any
   ) =>
     ipcRenderer.invoke(
       'generate-ai-response',
       userMessage,
       conversationHistory,
       model,
-      customInstructions
+      customInstructions,
+      webToolsEnabled,
+      mcpConfig
     ),
   // Speech-to-text
   transcribeAudio: (audioBuffer: ArrayBuffer) =>
@@ -38,6 +42,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     model: string,
     customInstructions: string | undefined,
     webToolsEnabled: boolean,
+    mcpConfig: any,
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void,
@@ -61,7 +66,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
         conversationHistory,
         model,
         customInstructions,
-        webToolsEnabled
+        webToolsEnabled,
+        mcpConfig
       )
       .then(
         (result: { success: boolean; streamId?: string; error?: string }) => {
@@ -212,7 +218,9 @@ export type ElectronAPI = {
     userMessage: string,
     conversationHistory: any[],
     model: string,
-    customInstructions?: string
+    customInstructions?: string,
+    webToolsEnabled?: boolean,
+    mcpConfig?: any
   ) => Promise<{ success: boolean; response?: string; error?: string }>
   generateAIResponseStream: (
     userMessage: string,
@@ -220,6 +228,7 @@ export type ElectronAPI = {
     model: string,
     customInstructions: string | undefined,
     webToolsEnabled: boolean,
+    mcpConfig: any,
     onChunk: (chunk: string) => void,
     onDone: (fullResponse: string) => void,
     onError: (error: string) => void,

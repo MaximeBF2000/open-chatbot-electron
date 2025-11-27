@@ -37,14 +37,18 @@ export async function generateAIResponse(
   userMessage: string,
   conversationHistory: Message[],
   model: string = 'llama2',
-  customInstructions?: string
+  customInstructions?: string,
+  webToolsEnabled: boolean = true,
+  mcpConfig: any = null
 ): Promise<string> {
   try {
     const result = await window.electronAPI.generateAIResponse(
       userMessage,
       conversationHistory,
       model,
-      customInstructions
+      customInstructions,
+      webToolsEnabled,
+      mcpConfig
     )
 
     if (!result.success) {
@@ -71,6 +75,7 @@ export function generateAIResponseStream(
   onChunk?: (chunk: string) => void,
   customInstructions?: string,
   webToolsEnabled: boolean = true,
+  mcpConfig: any = null,
   onToolCall?: (event: {
     type: 'tool_call_start' | 'tool_call_end' | 'tool_call_error'
     toolName: string
@@ -96,6 +101,7 @@ export function generateAIResponseStream(
       model,
       customInstructions || undefined,
       webToolsEnabled,
+      mcpConfig,
       // onChunk - called for each chunk as it arrives
       (chunk: string) => {
         if (!isStopped) {

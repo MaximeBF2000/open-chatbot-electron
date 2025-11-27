@@ -346,7 +346,7 @@ export function Sidebar({
         )}
       </div>
 
-      <SearXNGStatus />
+      {/* <SearXNGStatus /> */}
       <SettingsMenu />
     </div>
   )

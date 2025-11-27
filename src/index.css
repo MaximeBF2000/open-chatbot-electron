@@ -70,6 +70,20 @@
   --color-toggle-hover: var(--toggle-bg-hover);
 }
 
+/* Ace Editor dark mode fix */
+.dark-mode .mcp-ace-editor .ace_editor {
+  background-color: var(--bg-primary) !important;
+}
+
+.dark-mode .mcp-ace-editor .ace_gutter {
+  background-color: var(--bg-secondary) !important;
+  color: var(--text-secondary) !important;
+}
+
+.dark-mode .mcp-ace-editor .ace_gutter-active-line {
+  background-color: var(--hover-bg) !important;
+}
+
 /* Base styles */
 @layer base {
   * {

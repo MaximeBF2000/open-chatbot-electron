@@ -20,6 +20,7 @@ interface StreamResponseParams {
   saveConversation: (conv: Conversation) => Promise<boolean | void>
   customInstructions?: string
   webToolsEnabled?: boolean
+  mcpConfig?: any
 }
 
 /**
@@ -41,7 +42,8 @@ export function useAIStreaming(options: UseAIStreamingOptions = {}) {
       conversation,
       saveConversation,
       customInstructions,
-      webToolsEnabled = true
+      webToolsEnabled = true,
+      mcpConfig = null
     }: StreamResponseParams): Promise<void> => {
       setIsGenerating(true)
       setIsStreaming(true)
@@ -88,6 +90,7 @@ export function useAIStreaming(options: UseAIStreamingOptions = {}) {
           },
           customInstructions || undefined,
           webToolsEnabled,
+          mcpConfig,
           (toolCallEvent) => {
             // Handle tool call events
             if (toolCallEvent.type === 'tool_call_start') {

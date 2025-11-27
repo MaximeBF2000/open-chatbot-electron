@@ -34,7 +34,8 @@ export function registerGenerateAIResponseHandler(): void {
       conversationHistory: Message[],
       model: string,
       customInstructions?: string,
-      webToolsEnabled: boolean = true
+      webToolsEnabled: boolean = true,
+      mcpConfig: Record<string, any> | null = null
     ): Promise<{ success: boolean; response?: string; error?: string }> => {
       try {
         const response = await generateAIResponse(
@@ -42,7 +43,8 @@ export function registerGenerateAIResponseHandler(): void {
           conversationHistory,
           model,
           customInstructions,
-          webToolsEnabled
+          webToolsEnabled,
+          mcpConfig
         )
         return {
           success: true,
@@ -73,7 +75,8 @@ export function registerGenerateAIResponseStreamHandler(): void {
       conversationHistory: Message[],
       model: string,
       customInstructions?: string,
-      webToolsEnabled: boolean = true
+      webToolsEnabled: boolean = true,
+      mcpConfig: Record<string, any> | null = null
     ): Promise<{ success: boolean; streamId?: string; error?: string }> => {
       const streamId = `${Date.now()}-${Math.random()
         .toString(36)
@@ -94,6 +97,7 @@ export function registerGenerateAIResponseStreamHandler(): void {
             model,
             customInstructions,
             webToolsEnabled,
+            mcpConfig,
             abortController.signal
           )) {
             // Check if stream was cancelled
