@@ -232,9 +232,26 @@ function App() {
         saveConversation,
         customInstructions: customInstructions || undefined,
         webToolsEnabled,
-        mcpServers: mcpConfig.enabled
-          ? mcpConfig.servers.filter(s => s.enabled)
-          : []
+        mcpConfig: mcpEnabled
+          ? (() => {
+              try {
+                const parsed = JSON.parse(mcpConfigJson || '{}')
+                // Only return if it's a non-empty object
+                if (
+                  typeof parsed === 'object' &&
+                  parsed !== null &&
+                  !Array.isArray(parsed) &&
+                  Object.keys(parsed).length > 0
+                ) {
+                  return parsed
+                }
+                return null
+              } catch (error) {
+                console.error('[App] Error parsing MCP config:', error)
+                return null
+              }
+            })()
+          : null
       })
     }
   }
