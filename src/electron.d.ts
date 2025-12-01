@@ -43,9 +43,7 @@ export interface ElectronAPI {
     }) => void
   ) => void
   // Speech-to-text
-  transcribeAudio: (
-    audioBuffer: ArrayBuffer
-  ) => Promise<{
+  transcribeAudio: (audioBuffer: ArrayBuffer) => Promise<{
     success: boolean
     text?: string
     segments?: any[]
@@ -68,6 +66,26 @@ export interface ElectronAPI {
       error?: string
     }) => void
   ) => () => void
+  // File processing
+  processFileFromBase64: (
+    base64Data: string,
+    filename: string,
+    mimeType: string
+  ) => Promise<{
+    success: boolean
+    content?: string
+    thumbnail?: string
+    error?: string
+  }>
+  extractImageText: (
+    imageBase64: string,
+    filename: string
+  ) => Promise<{
+    success: boolean
+    text?: string
+    error?: string
+  }>
+  checkOCRAvailability: () => Promise<{ available: boolean }>
 }
 
 declare global {
@@ -77,4 +95,3 @@ declare global {
 }
 
 export {}
-

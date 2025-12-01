@@ -199,7 +199,22 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => {
       ipcRenderer.removeListener('searxng:status-update', handler)
     }
-  }
+  },
+  // File processing
+  processFileFromBase64: (
+    base64Data: string,
+    filename: string,
+    mimeType: string
+  ) =>
+    ipcRenderer.invoke(
+      'process-file-from-base64',
+      base64Data,
+      filename,
+      mimeType
+    ),
+  extractImageText: (imageBase64: string, filename: string) =>
+    ipcRenderer.invoke('extract-image-text', imageBase64, filename),
+  checkOCRAvailability: () => ipcRenderer.invoke('check-ocr-availability')
 })
 
 // Type definitions for TypeScript
@@ -267,6 +282,26 @@ export type ElectronAPI = {
       error?: string
     }) => void
   ) => () => void
+  // File processing
+  processFileFromBase64: (
+    base64Data: string,
+    filename: string,
+    mimeType: string
+  ) => Promise<{
+    success: boolean
+    content?: string
+    thumbnail?: string
+    error?: string
+  }>
+  extractImageText: (
+    imageBase64: string,
+    filename: string
+  ) => Promise<{
+    success: boolean
+    text?: string
+    error?: string
+  }>
+  checkOCRAvailability: () => Promise<{ available: boolean }>
 }
 
 declare global {

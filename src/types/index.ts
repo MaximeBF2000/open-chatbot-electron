@@ -7,6 +7,16 @@ export interface ToolCall {
   error?: string
 }
 
+export interface FileAttachment {
+  id: string
+  name: string
+  type: string
+  size: number
+  data: string // Base64 encoded file data
+  processedContent?: string // Processed/parsed content for LLM
+  thumbnail?: string // Base64 thumbnail for images
+}
+
 export interface Message {
   id: string
   role: 'user' | 'assistant'
@@ -14,6 +24,7 @@ export interface Message {
   createdAt: string
   editedAt?: string
   toolCalls?: ToolCall[]
+  attachments?: FileAttachment[]
 }
 
 export interface Conversation {
