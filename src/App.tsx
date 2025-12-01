@@ -4,13 +4,15 @@ import { useAIStreaming } from './hooks/useAIStreaming'
 import { useToast } from './contexts/ToastContext'
 import {
   createUserMessage,
+  createAssistantMessage,
   getLastUserMessage,
   updateMessageContent
 } from './services/messageService'
+import type { FileAttachment } from './types'
 import { Sidebar } from './components/Sidebar'
 import { ChatArea } from './components/ChatArea'
 import { ModelSelector } from './components/ModelSelector'
-import type { Conversation } from './types'
+import type { Conversation, Message } from './types'
 import './index.css'
 
 function App() {
@@ -51,7 +53,10 @@ function App() {
     useAIStreaming()
   const { toast } = useToast()
 
-  const handleSendMessage = async (content: string) => {
+  const handleSendMessage = async (
+    content: string,
+    files?: FileAttachment[]
+  ) => {
     if (!selectedModel) {
       toast.error('Please select a model first')
       return
@@ -66,27 +71,65 @@ function App() {
       return
     }
 
-    // Add user message to conversation
+    // Build file context if files are provided
+    let fileContextMessage: Message | null = null
+    if (files && files.length > 0) {
+      // Combine all file contents
+      const fileContexts = files
+        .map(file => {
+          if (file.processedContent) {
+            return file.processedContent
+          }
+          return `[File: ${file.name}]\n\n(File content not processed)`
+        })
+        .join('\n\n---\n\n')
+
+      const fileContextContent = `The user has uploaded ${files.length} file(s). Here is the content:\n\n${fileContexts}`
+
+      // Create assistant message with file context
+      fileContextMessage = createAssistantMessage()
+      fileContextMessage.content = fileContextContent
+    }
+
+    // Add user message to conversation (with attachments if any)
     const userMessage = createUserMessage(content)
+    if (files && files.length > 0) {
+      userMessage.attachments = files
+    }
+
+    // Build messages array: existing messages + file context (if any) + user message
+    const messagesToAdd: Message[] = []
+    if (fileContextMessage) {
+      messagesToAdd.push(fileContextMessage)
+    }
+    messagesToAdd.push(userMessage)
 
     const updatedConv: Conversation = {
       ...currentConv,
-      messages: [...currentConv.messages, userMessage],
+      messages: [...currentConv.messages, ...messagesToAdd],
       title:
         currentConv.messages.length === 0
           ? content.slice(0, 50) || 'New Conversation'
           : currentConv.title
     }
 
-    // Save conversation with user message
+    // Save conversation with user message and file context
     await saveConversation(updatedConv)
 
     // Get conversation history up to (but not including) the user message we just added
+    // This includes the file context message if it exists
     const conversationHistory = updatedConv.messages.slice(0, -1)
+
+    // Build user message with file context for the AI
+    let userMessageForAI = content
+    if (files && files.length > 0) {
+      const fileSummary = files.map(f => `- ${f.name} (${f.type})`).join('\n')
+      userMessageForAI = `${content}\n\n[Attached files: ${files.length}]\n${fileSummary}`
+    }
 
     // Stream AI response
     await streamResponse({
-      userMessage: content,
+      userMessage: userMessageForAI,
       conversationHistory,
       model: selectedModel,
       conversation: updatedConv,

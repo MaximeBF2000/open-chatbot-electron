@@ -2,6 +2,7 @@ import { registerConversationHandlers } from './conversationHandlers.js'
 import { registerAIHandlers } from './aiHandlers.js'
 import { registerSTTHandlers } from './sttHandlers.js'
 import { registerSearXNGHandlers } from './searxngHandlers.js'
+import { registerFileHandlers } from './fileHandlers.js'
 
 /**
  * IPC Handlers Registration
@@ -17,4 +18,5 @@ export function registerAllHandlers(): void {
   registerAIHandlers()
   registerSTTHandlers()
   registerSearXNGHandlers()
+  registerFileHandlers()
 }
